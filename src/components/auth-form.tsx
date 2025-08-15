@@ -20,6 +20,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Icons } from "./icons";
+import { useRouter } from "next/navigation";
 
 const authSchema = z.object({
   rollno: z.string().regex(/^1601\d{8}$/, "Please enter a valid 12-digit roll number starting with 1601."),
@@ -30,6 +31,7 @@ type AuthFormData = z.infer<typeof authSchema>;
 
 export function AuthForm() {
   const { toast } = useToast();
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm<AuthFormData>({
     resolver: zodResolver(authSchema),
@@ -44,8 +46,7 @@ export function AuthForm() {
     });
     // Simulate API call
     setTimeout(() => {
-        // This would typically be a router.push() to the dashboard
-        document.getElementById('login-link')?.click();
+        router.push('/dashboard');
         setIsSubmitting(false);
     }, 1000);
   };
@@ -59,8 +60,7 @@ export function AuthForm() {
     });
     // Simulate API call
     setTimeout(() => {
-        // This would typically be a router.push() to the dashboard
-        document.getElementById('onboarding-link')?.click();
+        router.push('/onboarding');
         setIsSubmitting(false);
     }, 1000);
   };
@@ -95,7 +95,6 @@ export function AuthForm() {
                 {isSubmitting && <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />}
                 Sign In
               </Button>
-              <Link id="login-link" href="/dashboard" className="hidden">Login</Link>
             </form>
           </CardContent>
         </Card>
@@ -124,7 +123,6 @@ export function AuthForm() {
                 {isSubmitting && <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />}
                 Sign Up
               </Button>
-              <Link id="onboarding-link" href="/onboarding" className="hidden">Onboarding</Link>
             </form>
           </CardContent>
         </Card>
