@@ -6,16 +6,33 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { OpponentSuggester } from "@/components/opponent-suggester";
 import { Trophy, Swords, Star, BarChart, Bot, User } from "lucide-react";
 import type { Player } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
+const defaultUser: Player = {
+    id: 'user',
+    name: 'New Player',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    ratingPvC: 400,
+    ratingPvP: 400,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    department: 'N/A',
+    year: 'N/A',
+};
 
 export default function DashboardPage() {
     const [user, setUser] = useState<Player | null>(null);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const storedProfile = localStorage.getItem('userProfile');
         if (storedProfile) {
             setUser(JSON.parse(storedProfile));
+        } else {
+            setUser(defaultUser);
         }
+        setLoading(false);
     }, []);
 
     const gamesPlayed = user ? user.wins + user.losses + user.draws : 0;
@@ -31,7 +48,7 @@ export default function DashboardPage() {
               <BarChart className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{user?.ratingPvP || 400}</div>
+              {loading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{user?.ratingPvP || 400}</div>}
               <p className="text-xs text-muted-foreground">Player vs Player</p>
             </CardContent>
           </Card>
@@ -41,7 +58,7 @@ export default function DashboardPage() {
               <BarChart className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{user?.ratingPvC || 400}</div>
+              {loading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{user?.ratingPvC || 400}</div>}
               <p className="text-xs text-muted-foreground">Player vs Computer</p>
             </CardContent>
           </Card>
@@ -51,7 +68,7 @@ export default function DashboardPage() {
               <Trophy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{user?.wins || 0}</div>
+               {loading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{user?.wins || 0}</div>}
                <p className="text-xs text-muted-foreground">Total games won</p>
             </CardContent>
           </Card>
@@ -61,7 +78,7 @@ export default function DashboardPage() {
               <Swords className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{gamesPlayed}</div>
+              {loading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{gamesPlayed}</div>}
                <p className="text-xs text-muted-foreground">Across all modes</p>
             </CardContent>
           </Card>
