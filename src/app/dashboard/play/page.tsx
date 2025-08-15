@@ -89,6 +89,8 @@ export default function PlayPage() {
     const storedProfile = localStorage.getItem('userProfile');
     if (storedProfile) {
         setUser(JSON.parse(storedProfile));
+    } else {
+      // router.push('/onboarding'); // Or handle this case appropriately
     }
   }, []);
 

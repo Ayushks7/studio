@@ -30,6 +30,8 @@ export default function DashboardPage() {
         if (storedProfile) {
             setUser(JSON.parse(storedProfile));
         } else {
+            // Only set default user if nothing is in storage
+            // This case might happen if user bypasses onboarding
             setUser(defaultUser);
         }
         setLoading(false);
@@ -48,7 +50,7 @@ export default function DashboardPage() {
               <BarChart className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              {loading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{user?.ratingPvP || 400}</div>}
+              {loading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{user?.ratingPvP ?? '...'}</div>}
               <p className="text-xs text-muted-foreground">Player vs Player</p>
             </CardContent>
           </Card>
@@ -58,7 +60,7 @@ export default function DashboardPage() {
               <BarChart className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              {loading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{user?.ratingPvC || 400}</div>}
+              {loading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{user?.ratingPvC ?? '...'}</div>}
               <p className="text-xs text-muted-foreground">Player vs Computer</p>
             </CardContent>
           </Card>
@@ -68,7 +70,7 @@ export default function DashboardPage() {
               <Trophy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-               {loading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{user?.wins || 0}</div>}
+               {loading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{user?.wins ?? '...'}</div>}
                <p className="text-xs text-muted-foreground">Total games won</p>
             </CardContent>
           </Card>

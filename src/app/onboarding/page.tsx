@@ -54,6 +54,7 @@ export default function OnboardingPage() {
     try {
       // Save user data to localStorage
       const userProfile = {
+        id: 'user',
         ...data,
         ratingPvP: 400,
         ratingPvC: 400,
