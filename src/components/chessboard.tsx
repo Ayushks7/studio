@@ -113,21 +113,21 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             if (result) {
                 setFen(game.fen());
                 onTurnChange(game.turn());
+                checkGameOver();
                 return true;
             }
         } catch (e) {
             // illegal move
         }
         return false;
-    }, [game, onTurnChange]);
+    }, [game, onTurnChange, checkGameOver]);
 
     useEffect(() => {
-        checkGameOver();
         if (gameMode === 'computer' && !isPlayerTurn() && !game.isGameOver()) {
             // Use a timeout to make the computer's move feel more natural
             setTimeout(makeComputerMove, 500);
         }
-    }, [fen, gameMode, playerColor, makeComputerMove, checkGameOver, game, isPlayerTurn]);
+    }, [fen, gameMode, playerColor, makeComputerMove, game, isPlayerTurn]);
 
 
     function onSquareClick(square: Square) {
@@ -168,8 +168,12 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
                              (piece.color === 'b' && moveFrom[1] === '2' && square[1] === '1'));
 
         if (isPromotion) {
-            setPromotionMove({ from: moveFrom, to: square });
-            setIsPromotionDialogOpen(true);
+            // Check if the move is legal before showing the dialog
+            const moves = game.moves({ square: moveFrom, verbose: true });
+            if (moves.some(m => m.to === square)) {
+                setPromotionMove({ from: moveFrom, to: square });
+                setIsPromotionDialogOpen(true);
+            }
             return;
         }
 
@@ -209,7 +213,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         const PieceComponent = playerColor === 'w' 
             ? { q: Icons.whiteQueen, r: Icons.whiteRook, b: Icons.whiteBishop, n: Icons.whiteKnight }[piece]
             : { q: Icons.blackQueen, r: Icons.blackRook, b: Icons.blackBishop, n: Icons.blackKnight }[piece];
-        return <PieceComponent className="w-12 h-12" />;
+        return <PieceComponent className="w-16 h-16" />;
     }
 
 
@@ -242,10 +246,10 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
                         </DialogDescription>
                     </DialogHeader>
                     <div className="flex justify-around p-4">
-                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('q')}><PromotionIcon piece="q"/></Button>
-                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('r')}><PromotionIcon piece="r"/></Button>
-                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('b')}><PromotionIcon piece="b"/></Button>
-                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('n')}><PromotionIcon piece="n"/></Button>
+                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('q')}><PromotionIcon piece="q"/></Button>
+                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('r')}><PromotionIcon piece="r"/></Button>
+                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('b')}><PromotionIcon piece="b"/></Button>
+                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('n')}><PromotionIcon piece="n"/></Button>
                     </div>
                 </DialogContent>
             </Dialog>
