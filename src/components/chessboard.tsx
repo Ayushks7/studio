@@ -6,7 +6,7 @@ import { Chessboard as ReactChessboard } from 'react-chessboard';
 import type { Piece, Square } from 'react-chessboard/dist/chessboard/types';
 import { Card, CardContent } from './ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { makeBestMove } from '@/lib/actions';
+import { makeBestMove } from '@/ai/flows/make-best-move';
 
 type ChessboardProps = {
     gameMode: "human" | "computer";
@@ -53,27 +53,12 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         }
     }, [game, toast, onGameOver]);
 
-    const makeMove = useCallback((move: string | { from: string; to: string; promotion?: string }) => {
-        try {
-            const result = game.move(move);
-            if (result) {
-                setFen(game.fen());
-                onTurnChange(game.turn());
-                checkGameOver();
-                return true;
-            }
-        } catch (e) {
-            // illegal move
-        }
-        return false;
-    }, [game, checkGameOver, onTurnChange]);
-
     const makeComputerMove = useCallback(async () => {
         if (game.isGameOver() || game.isDraw() || game.turn() === playerColor) {
             return;
         }
 
-        const possibleMoves = game.moves();
+        const possibleMoves = game.moves({ verbose: true });
         if (possibleMoves.length === 0) return;
 
         // Difficulty Threshold: 1200 ELO
@@ -82,21 +67,48 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         
         // The higher the difficulty above the threshold, the higher the chance of using the best move.
         const bestMoveChance = (computerDifficulty - 1200) / (2000 - 1200);
+        let move;
 
         if (useAIBestMove && Math.random() < bestMoveChance) {
              try {
-                const { move } = await makeBestMove({ fen: game.fen() });
-                makeMove(move);
+                const result = await makeBestMove({ fen: game.fen() });
+                move = result.move;
             } catch (error) {
                 console.error("AI failed to make a move, making a random one.", error);
                 const randomIndex = Math.floor(Math.random() * possibleMoves.length);
-                makeMove(possibleMoves[randomIndex]);
+                move = possibleMoves[randomIndex];
             }
         } else {
              const randomIndex = Math.floor(Math.random() * possibleMoves.length);
-             makeMove(possibleMoves[randomIndex]);
+             move = possibleMoves[randomIndex];
         }
-    }, [game, makeMove, playerColor, computerDifficulty]);
+
+        game.move(move);
+        setFen(game.fen());
+        onTurnChange(game.turn());
+        checkGameOver();
+
+    }, [game, playerColor, computerDifficulty, checkGameOver, onTurnChange]);
+
+
+    const makeMove = useCallback((move: string | { from: string; to: string; promotion?: string }) => {
+        try {
+            const result = game.move(move);
+            if (result) {
+                setFen(game.fen());
+                onTurnChange(game.turn());
+                checkGameOver();
+                 if (gameMode === 'computer') {
+                    setTimeout(makeComputerMove, 500);
+                }
+                return true;
+            }
+        } catch (e) {
+            // illegal move
+        }
+        return false;
+    }, [game, checkGameOver, onTurnChange, gameMode, makeComputerMove]);
+
 
     function onSquareClick(square: Square) {
         if (!isPlayerTurn()) return;
@@ -133,11 +145,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
 
         const moveSuccessful = makeMove({ from: moveFrom, to: square, promotion: 'q' });
 
-        if (moveSuccessful) {
-            if (gameMode === 'computer') {
-                 setTimeout(makeComputerMove, 500);
-            }
-        } else {
+        if (!moveSuccessful) {
             // if the move was not successful, it might be a new piece selection
              const hasMoves = getNewOptionSquares(square);
              if (hasMoves) setMoveFrom(square);
@@ -145,9 +153,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
                  setMoveFrom('');
                  setOptionSquares({});
              }
-             return;
         }
-
 
         setMoveFrom('');
         setOptionSquares({});
