@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DashboardHeader } from "@/components/dashboard-header";
 import {
   Card,
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import { BarChart, Star, Camera } from 'lucide-react';
 import { Button } from "@/components/ui/button";
+import { useToast } from '@/hooks/use-toast';
 
 const defaultUser = {
     name: 'New Player',
@@ -37,6 +38,9 @@ const defaultUser = {
 export default function ProfilePage() {
     const [user, setUser] = useState(defaultUser);
     const userGames: any[] = [];
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const { toast } = useToast();
+
 
     useEffect(() => {
         const storedProfile = localStorage.getItem('userProfile');
@@ -45,6 +49,35 @@ export default function ProfilePage() {
             setUser(profileData);
         }
     }, []);
+
+    const handleAvatarClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            if (file.size > 2 * 1024 * 1024) { // 2MB limit
+                toast({
+                    variant: 'destructive',
+                    title: 'Image too large',
+                    description: 'Please select an image smaller than 2MB.',
+                });
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const newAvatarUrl = e.target?.result as string;
+                const updatedUser = { ...user, avatarUrl: newAvatarUrl };
+                setUser(updatedUser);
+                localStorage.setItem('userProfile', JSON.stringify(updatedUser));
+                toast({
+                    title: 'Profile picture updated!',
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
   return (
     <>
@@ -58,10 +91,17 @@ export default function ProfilePage() {
                             <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="user avatar"/>
                             <AvatarFallback>{user.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                         </Avatar>
-                        <Button variant="outline" size="icon" className="absolute bottom-4 right-0 rounded-full">
+                        <Button variant="outline" size="icon" className="absolute bottom-4 right-0 rounded-full" onClick={handleAvatarClick}>
                             <Camera className="h-4 w-4"/>
                             <span className="sr-only">Change Profile Picture</span>
                         </Button>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                            className="hidden"
+                            accept="image/png, image/jpeg, image/gif"
+                        />
                     </div>
                     <CardTitle className="font-headline text-2xl">{user.name}</CardTitle>
                     <CardDescription>Department of {user.department}</CardDescription>
