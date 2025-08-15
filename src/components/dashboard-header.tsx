@@ -1,3 +1,7 @@
+
+"use client";
+
+import { useState, useEffect } from 'react';
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -15,12 +19,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { CircleUser, LogOut } from "lucide-react";
+import type { Player } from '@/lib/types';
 
 type DashboardHeaderProps = {
   title: string;
 };
 
 export function DashboardHeader({ title }: DashboardHeaderProps) {
+  const [user, setUser] = useState<Player | null>(null);
+
+  useEffect(() => {
+    const storedProfile = localStorage.getItem('userProfile');
+    if (storedProfile) {
+        setUser(JSON.parse(storedProfile));
+    }
+  }, []);
+
   return (
     <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
       <div className="flex items-center gap-2">
@@ -33,8 +47,8 @@ export function DashboardHeader({ title }: DashboardHeaderProps) {
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">
               <Avatar>
-                <AvatarImage src="https://placehold.co/100x100.png" alt="User Avatar" data-ai-hint="user avatar" />
-                <AvatarFallback>AC</AvatarFallback>
+                <AvatarImage src={user?.avatarUrl} alt={user?.name} data-ai-hint="user avatar" />
+                <AvatarFallback>{user?.name?.substring(0, 2).toUpperCase() || 'U'}</AvatarFallback>
               </Avatar>
               <span className="sr-only">Toggle user menu</span>
             </Button>
