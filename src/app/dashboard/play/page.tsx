@@ -27,6 +27,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
 
 function PlayerInfo({ name, rating, avatarUrl, isTurn, timer }: { name: string; rating: number; avatarUrl: string; isTurn?: boolean; timer?: string }) {
     return (
@@ -57,9 +59,10 @@ type PlayerColor = "white" | "black" | "random";
 type BoardOrientation = "white" | "black";
 
 export default function PlayPage() {
-  const [gameMode, setGameMode] = useState<GameMode>("human");
+  const [gameMode, setGameMode] = useState<GameMode>("computer");
   const [timeControl, setTimeControl] = useState<TimeControlType>("untimed");
   const [playerColor, setPlayerColor] = useState<PlayerColor>("random");
+  const [computerDifficulty, setComputerDifficulty] = useState([50]);
   const [boardOrientation, setBoardOrientation] = useState<BoardOrientation>("white");
   const [assignedColor, setAssignedColor] = useState<'w' | 'b'>('w');
   const [whiteTime, setWhiteTime] = useState(0);
@@ -144,7 +147,7 @@ export default function PlayPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div>
-                        <label className="text-sm font-medium">Game Mode</label>
+                        <Label>Game Mode</Label>
                         <Select value={gameMode} onValueChange={(value) => setGameMode(value as GameMode)}>
                             <SelectTrigger>
                                 <SelectValue placeholder="Select a game mode" />
@@ -156,7 +159,7 @@ export default function PlayPage() {
                         </Select>
                     </div>
                      <div>
-                        <label className="text-sm font-medium">Time Control</label>
+                        <Label>Time Control</Label>
                         <Select value={timeControl} onValueChange={(value) => setTimeControl(value as TimeControlType)}>
                             <SelectTrigger>
                                 <SelectValue placeholder="Select time control" />
@@ -169,8 +172,9 @@ export default function PlayPage() {
                         </Select>
                     </div>
                     {gameMode === 'computer' && (
+                        <>
                          <div>
-                            <label className="text-sm font-medium">Your Color</label>
+                            <Label>Your Color</Label>
                             <Select value={playerColor} onValueChange={(value) => setPlayerColor(value as PlayerColor)}>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select your color" />
@@ -182,6 +186,21 @@ export default function PlayPage() {
                                 </SelectContent>
                             </Select>
                         </div>
+                        <div className="space-y-2">
+                            <Label>Computer Difficulty (ELO)</Label>
+                            <Slider
+                                min={400}
+                                max={2000}
+                                step={100}
+                                value={computerDifficulty}
+                                onValueChange={setComputerDifficulty}
+                            />
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>Beginner (400)</span>
+                                <span>Expert (2000)</span>
+                            </div>
+                        </div>
+                        </>
                     )}
                 </CardContent>
                 <CardFooter>
@@ -189,7 +208,14 @@ export default function PlayPage() {
                 </CardFooter>
             </Card>
            ) : (
-            <Chessboard gameMode={gameMode} onGameOver={handleGameOver} playerColor={assignedColor} boardOrientation={boardOrientation} />
+            <Chessboard
+                gameMode={gameMode}
+                onGameOver={handleGameOver}
+                onTurnChange={setTurn}
+                playerColor={assignedColor}
+                boardOrientation={boardOrientation}
+                computerDifficulty={computerDifficulty[0]}
+            />
            )}
         </div>
         <div className="flex flex-col gap-6">

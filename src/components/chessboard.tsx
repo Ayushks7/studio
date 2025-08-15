@@ -6,15 +6,18 @@ import { Chessboard as ReactChessboard } from 'react-chessboard';
 import type { Piece, Square } from 'react-chessboard/dist/chessboard/types';
 import { Card, CardContent } from './ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { makeBestMove } from '@/lib/actions';
 
 type ChessboardProps = {
     gameMode: "human" | "computer";
     playerColor: 'w' | 'b';
     boardOrientation: 'white' | 'black';
     onGameOver: (result: string) => void;
+    onTurnChange: (turn: 'w' | 'b') => void;
+    computerDifficulty: number;
 }
 
-export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver }: ChessboardProps) {
+export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver, onTurnChange, computerDifficulty }: ChessboardProps) {
     const { toast } = useToast();
     const game = useMemo(() => new Chess(), []);
     const [fen, setFen] = useState(game.fen());
@@ -26,7 +29,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         setIsClient(true);
     }, []);
 
-     const isPlayerTurn = () => {
+    const isPlayerTurn = () => {
         return game.turn() === playerColor;
     }
     
@@ -55,6 +58,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             const result = game.move(move);
             if (result) {
                 setFen(game.fen());
+                onTurnChange(game.turn());
                 checkGameOver();
                 return true;
             }
@@ -62,45 +66,88 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             // illegal move
         }
         return false;
-    }, [game, checkGameOver]);
+    }, [game, checkGameOver, onTurnChange]);
 
-    const makeComputerMove = useCallback(() => {
-        const possibleMoves = game.moves({ verbose: false });
-        if (game.isGameOver() || game.isDraw() || possibleMoves.length === 0) {
+    const makeComputerMove = useCallback(async () => {
+        if (game.isGameOver() || game.isDraw() || game.turn() === playerColor) {
             return;
         }
-        const randomIndex = Math.floor(Math.random() * possibleMoves.length);
-        makeMove(possibleMoves[randomIndex]);
-    }, [game, makeMove]);
+
+        const possibleMoves = game.moves();
+        if (possibleMoves.length === 0) return;
+
+        // Difficulty Threshold: 1200 ELO
+        // Below this, the AI plays random moves. Above this, it starts using the Genkit flow.
+        const useAIBestMove = computerDifficulty > 1200;
+        
+        // The higher the difficulty above the threshold, the higher the chance of using the best move.
+        const bestMoveChance = (computerDifficulty - 1200) / (2000 - 1200);
+
+        if (useAIBestMove && Math.random() < bestMoveChance) {
+             try {
+                const { move } = await makeBestMove({ fen: game.fen() });
+                makeMove(move);
+            } catch (error) {
+                console.error("AI failed to make a move, making a random one.", error);
+                const randomIndex = Math.floor(Math.random() * possibleMoves.length);
+                makeMove(possibleMoves[randomIndex]);
+            }
+        } else {
+             const randomIndex = Math.floor(Math.random() * possibleMoves.length);
+             makeMove(possibleMoves[randomIndex]);
+        }
+    }, [game, makeMove, playerColor, computerDifficulty]);
 
     function onSquareClick(square: Square) {
         if (!isPlayerTurn()) return;
 
-        if (!moveFrom) {
+        function getNewOptionSquares(square: Square) {
+            const newSquares: Record<string, any> = {};
             const moves = game.moves({ square, verbose: true });
-            if (moves.length > 0) {
-                setMoveFrom(square);
-                const newSquares: Record<string, any> = {};
-                moves.forEach(move => {
-                    newSquares[move.to] = {
-                        background:
-                            game.get(move.to) && game.get(move.to).color !== game.get(square).color
-                                ? 'radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)'
-                                : 'radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)',
-                        borderRadius: '50%',
-                    };
-                });
-                newSquares[square] = { background: 'rgba(255, 255, 0, 0.4)' };
-                setOptionSquares(newSquares);
+            if (moves.length === 0) {
+                 setOptionSquares({});
+                 setMoveFrom('');
+                return false;
             }
+
+            moves.forEach(move => {
+                newSquares[move.to] = {
+                    background:
+                        game.get(move.to) && game.get(move.to).color !== game.get(square).color
+                            ? 'radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)'
+                            : 'radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)',
+                    borderRadius: '50%',
+                };
+            });
+            newSquares[square] = { background: 'rgba(255, 255, 0, 0.4)' };
+            setOptionSquares(newSquares);
+            return true;
+        }
+
+
+        if (!moveFrom) {
+            const hasMoves = getNewOptionSquares(square);
+            if(hasMoves) setMoveFrom(square);
             return;
         }
 
         const moveSuccessful = makeMove({ from: moveFrom, to: square, promotion: 'q' });
 
-        if (moveSuccessful && gameMode === 'computer') {
-            setTimeout(makeComputerMove, 300);
+        if (moveSuccessful) {
+            if (gameMode === 'computer') {
+                 setTimeout(makeComputerMove, 500);
+            }
+        } else {
+            // if the move was not successful, it might be a new piece selection
+             const hasMoves = getNewOptionSquares(square);
+             if (hasMoves) setMoveFrom(square);
+             else {
+                 setMoveFrom('');
+                 setOptionSquares({});
+             }
+             return;
         }
+
 
         setMoveFrom('');
         setOptionSquares({});
