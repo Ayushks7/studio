@@ -30,7 +30,7 @@ import { useRouter } from 'next/navigation';
 
 const onboardingSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
-  department: z.string().min(1, 'Please select your department.'),
+  department: z.string().min(1, 'Please enter your department.'),
   year: z.string().min(1, 'Please select your year of study.'),
 });
 
@@ -97,21 +97,9 @@ export default function OnboardingPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Department</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select your department" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="computer-science">Computer Science</SelectItem>
-                          <SelectItem value="physics">Physics</SelectItem>
-                          <SelectItem value="mathematics">Mathematics</SelectItem>
-                          <SelectItem value="chemistry">Chemistry</SelectItem>
-                          <SelectItem value="humanities">Humanities</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <Input placeholder="e.g., Computer Science" {...field} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
