@@ -1,3 +1,7 @@
+
+"use client";
+
+import { useState } from "react";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { Chessboard } from "@/components/chessboard";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -6,7 +10,14 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send } from "lucide-react";
+import { Send, Users, Bot } from "lucide-react";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 
 
 function PlayerInfo({ name, rating, avatarUrl, isTurn }: { name: string; rating: number; avatarUrl: string; isTurn?: boolean }) {
@@ -24,18 +35,41 @@ function PlayerInfo({ name, rating, avatarUrl, isTurn }: { name: string; rating:
     );
 }
 
+type GameMode = "human" | "computer";
+
 export default function PlayPage() {
+  const [gameMode, setGameMode] = useState<GameMode>("human");
+
+  const opponentName = gameMode === 'human' ? "Opponent (Black)" : "Computer (Black)";
+  const opponentAvatar = gameMode === 'human' ? "https://placehold.co/100x100.png" : "/bot-avatar.png"
+
   return (
     <div className="flex flex-col h-screen">
       <DashboardHeader title="Live Game" />
       <main className="flex-1 grid md:grid-cols-3 gap-6 p-4 md:p-6">
-        <div className="md:col-span-2 flex items-center justify-center">
-            <Chessboard />
+        <div className="md:col-span-2 flex flex-col items-center justify-center gap-4">
+            <Card className="w-full max-w-lg">
+                <CardHeader>
+                    <CardTitle className="font-headline">Game Mode</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Select value={gameMode} onValueChange={(value) => setGameMode(value as GameMode)}>
+                        <SelectTrigger className="w-[280px]">
+                            <SelectValue placeholder="Select a game mode" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="human"><Users className="mr-2 h-4 w-4" /> Play a Friend</SelectItem>
+                            <SelectItem value="computer"><Bot className="mr-2 h-4 w-4" /> Play vs. Computer</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </CardContent>
+            </Card>
+            <Chessboard gameMode={gameMode} />
         </div>
         <div className="flex flex-col gap-6">
             <Card>
                 <CardContent className="p-4 space-y-4">
-                    <PlayerInfo name="Opponent (Black)" rating={1520} avatarUrl="https://placehold.co/100x100.png" />
+                    <PlayerInfo name={opponentName} rating={1520} avatarUrl={opponentAvatar} />
                     <Separator />
                     <PlayerInfo name="You (White)" rating={1580} avatarUrl="https://placehold.co/100x100.png" isTurn />
                 </CardContent>
@@ -61,7 +95,7 @@ export default function PlayPage() {
                     <div className="p-4 text-sm flex flex-col justify-between">
                          <ScrollArea className="h-40 md:h-56">
                             <div className="space-y-2">
-                                <p><span className="font-semibold">Opponent:</span> Good luck!</p>
+                                <p><span className="font-semibold">{opponentName.split(" ")[0]}:</span> Good luck!</p>
                                 <p><span className="font-semibold text-primary">You:</span> You too!</p>
                             </div>
                          </ScrollArea>
