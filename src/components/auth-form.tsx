@@ -22,10 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Icons } from "./icons";
 
 const authSchema = z.object({
-  email: z.string().email().refine(
-    (email) => email.endsWith(".edu"),
-    "Please use your verified college email ID."
-  ),
+  rollno: z.string().regex(/^1601\d{8}$/, "Please enter a valid 12-digit roll number starting with 1601."),
   password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
@@ -70,9 +67,9 @@ export function AuthForm() {
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email-in">Email</Label>
-                <Input id="email-in" type="email" placeholder="student@college.edu" {...register("email")} />
-                {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
+                <Label htmlFor="rollno-in">College Roll No.</Label>
+                <Input id="rollno-in" type="text" placeholder="1601..." {...register("rollno")} />
+                {errors.rollno && <p className="text-destructive text-xs">{errors.rollno.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password-in">Password</Label>
@@ -93,15 +90,15 @@ export function AuthForm() {
           <CardHeader>
             <CardTitle className="font-headline">Sign Up</CardTitle>
             <CardDescription>
-              Create an account with your verified college email.
+              Create an account with your verified college roll number.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email-up">Email</Label>
-                <Input id="email-up" type="email" placeholder="student@college.edu" {...register("email")} />
-                 {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
+                <Label htmlFor="rollno-up">College Roll No.</Label>
+                <Input id="rollno-up" type="text" placeholder="1601..." {...register("rollno")} />
+                 {errors.rollno && <p className="text-destructive text-xs">{errors.rollno.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password-up">Password</Label>
