@@ -15,8 +15,8 @@ export default function DashboardPage() {
               <BarChart className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">1580</div>
-              <p className="text-xs text-muted-foreground">+20 from last month</p>
+              <div className="text-2xl font-bold">400</div>
+              <p className="text-xs text-muted-foreground">Just getting started</p>
             </CardContent>
           </Card>
           <Card>
@@ -25,8 +25,8 @@ export default function DashboardPage() {
               <Trophy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">25</div>
-              <p className="text-xs text-muted-foreground">5 this week</p>
+              <div className="text-2xl font-bold">0</div>
+              <p className="text-xs text-muted-foreground">Play a game to win!</p>
             </CardContent>
           </Card>
           <Card>
@@ -35,8 +35,8 @@ export default function DashboardPage() {
               <Swords className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">40</div>
-              <p className="text-xs text-muted-foreground">+8 since last week</p>
+              <div className="text-2xl font-bold">0</div>
+              <p className="text-xs text-muted-foreground">No games played yet</p>
             </CardContent>
           </Card>
           <Card>
@@ -45,8 +45,8 @@ export default function DashboardPage() {
               <Star className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">3</div>
-              <p className="text-xs text-muted-foreground">Current streak</p>
+              <div className="text-2xl font-bold">0</div>
+              <p className="text-xs text-muted-foreground">No current streak</p>
             </CardContent>
           </Card>
         </div>
