@@ -27,6 +27,7 @@ import { Crown } from "lucide-react";
 
 
 function LeaderboardTable({ players }: { players: Player[] }) {
+    const sortedPlayers = players.sort((a, b) => b.rating - a.rating);
     return (
         <Table>
             <TableHeader>
@@ -39,7 +40,7 @@ function LeaderboardTable({ players }: { players: Player[] }) {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {players.sort((a, b) => b.rating - a.rating).map((player, index) => (
+                {sortedPlayers.length > 0 ? sortedPlayers.map((player, index) => (
                     <TableRow key={player.id}>
                         <TableCell className="font-medium flex items-center gap-2">
                            {index === 0 && <Crown className="h-5 w-5 text-yellow-400" />}
@@ -58,7 +59,13 @@ function LeaderboardTable({ players }: { players: Player[] }) {
                         <TableCell className="text-right text-green-500">{player.wins}</TableCell>
                         <TableCell className="text-right text-destructive">{player.losses}</TableCell>
                     </TableRow>
-                ))}
+                )) : (
+                    <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                            No players on the leaderboard yet.
+                        </TableCell>
+                    </TableRow>
+                )}
             </TableBody>
         </Table>
     )
@@ -88,19 +95,10 @@ export default function LeaderboardPage() {
                         <LeaderboardTable players={players} />
                     </TabsContent>
                     <TabsContent value="department">
-                        <div className="space-y-6">
-                            <div>
-                                <h3 className="text-lg font-semibold mb-2 font-headline">Computer Science</h3>
-                                <LeaderboardTable players={csPlayers} />
-                            </div>
-                             <div>
-                                <h3 className="text-lg font-semibold mb-2 font-headline">Physics</h3>
-                                <LeaderboardTable players={phyPlayers} />
-                            </div>
-                        </div>
+                        <p className="text-muted-foreground py-4">Department leaderboards are coming soon!</p>
                     </TabsContent>
                     <TabsContent value="class">
-                        <p className="text-muted-foreground">Class-wise leaderboards are coming soon!</p>
+                        <p className="text-muted-foreground py-4">Class-wise leaderboards are coming soon!</p>
                     </TabsContent>
                 </Tabs>
             </CardContent>

@@ -17,14 +17,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { players, games } from "@/lib/data";
-import { BarChart, CheckCircle, XCircle, MinusCircle, Star, Camera } from 'lucide-react';
+import { BarChart, Star, Camera } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
 
 export default function ProfilePage() {
-    const user = players[0]; // Sample user
-    const userGames = games.filter(g => g.whitePlayer.id === user.id || g.blackPlayer.id === user.id);
+    const user = {
+        name: 'User',
+        avatarUrl: 'https://placehold.co/100x100.png',
+        rating: 400,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        department: 'N/A',
+        class: 'N/A',
+    };
+    const userGames: any[] = [];
 
   return (
     <>
@@ -78,9 +86,7 @@ export default function ProfilePage() {
                     <CardTitle className="font-headline flex items-center gap-2"><Star className="h-5 w-5"/> Badges</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
-                    <Badge>Opening Master</Badge>
-                    <Badge>Night Owl Player</Badge>
-                    <Badge variant="outline">5-Win Streak</Badge>
+                    <p className="text-sm text-muted-foreground">No badges earned yet.</p>
                 </CardContent>
             </Card>
         </div>
@@ -88,7 +94,7 @@ export default function ProfilePage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="font-headline">Match History</CardTitle>
-                    <CardDescription>Your last {userGames.length} games.</CardDescription>
+                    <CardDescription>You haven't played any games yet.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -101,25 +107,15 @@ export default function ProfilePage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {userGames.map(game => {
-                                const opponent = game.whitePlayer.id === user.id ? game.blackPlayer : game.whitePlayer;
-                                const isWin = (game.whitePlayer.id === user.id && game.result === '1-0') || (game.blackPlayer.id === user.id && game.result === '0-1');
-                                const isLoss = (game.whitePlayer.id === user.id && game.result === '0-1') || (game.blackPlayer.id === user.id && game.result === '1-0');
-                                
-                                return (
-                                    <TableRow key={game.id}>
-                                        <TableCell className="font-medium">{opponent.name} ({opponent.rating})</TableCell>
-                                        <TableCell>
-                                            {isWin ? <span className="flex items-center gap-1 text-green-500"><CheckCircle className="h-4 w-4"/> Win</span> :
-                                             isLoss ? <span className="flex items-center gap-1 text-destructive"><XCircle className="h-4 w-4"/> Loss</span> :
-                                             <span className="flex items-center gap-1 text-muted-foreground"><MinusCircle className="h-4 w-4"/> Draw</span>
-                                            }
-                                        </TableCell>
-                                        <TableCell>{game.opening}</TableCell>
-                                        <TableCell>{game.date}</TableCell>
-                                    </TableRow>
-                                )
-                            })}
+                            {userGames.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={4} className="h-24 text-center">
+                                        No match history found.
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                              <></>
+                            )}
                         </TableBody>
                     </Table>
                 </CardContent>
