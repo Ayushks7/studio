@@ -1,121 +1,107 @@
 
 "use client";
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard as ReactChessboard } from 'react-chessboard';
 import type { Piece, Square } from 'react-chessboard/dist/chessboard/types';
 import { Card, CardContent } from './ui/card';
+import { useToast } from '@/hooks/use-toast';
 
 type ChessboardProps = {
     gameMode: "human" | "computer";
+    onGameOver: (result: string) => void;
 }
 
-export function Chessboard({ gameMode }: ChessboardProps) {
+export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
+    const { toast } = useToast();
     const game = useMemo(() => new Chess(), []);
     const [fen, setFen] = useState(game.fen());
     const [moveFrom, setMoveFrom] = useState<Square | ''>('');
-    const [moveTo, setMoveTo] = useState<Square | null>(null);
-    const [showPromotionDialog, setShowPromotionDialog] = useState(false);
-    const [rightClickedSquares, setRightClickedSquares] = useState<Record<string, any>>({});
     const [optionSquares, setOptionSquares] = useState<Record<string, any>>({});
+    const [isClient, setIsClient] = useState(false);
 
-    const safeGameMutate = useCallback((modify: (g: Chess) => void) => {
-        const update = { ...game };
-        modify(update);
-        // setGame(update);
-    }, [game]);
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+    
+    const checkGameOver = useCallback(() => {
+        if (game.isGameOver()) {
+            let resultText = "Game over";
+            if (game.isCheckmate()) {
+                resultText = `Checkmate! ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
+            } else if (game.isDraw()) {
+                resultText = "Draw!";
+            } else if (game.isStalemate()) {
+                resultText = "Stalemate!";
+            } else if (game.isThreefoldRepetition()) {
+                resultText = "Draw by threefold repetition!";
+            }
+            toast({
+                title: "Game Over",
+                description: resultText,
+            });
+            onGameOver(resultText);
+        }
+    }, [game, toast, onGameOver]);
 
+    const makeMove = useCallback((move: string | { from: string; to: string; promotion?: string }) => {
+        try {
+            const result = game.move(move);
+            if (result) {
+                setFen(game.fen());
+                checkGameOver();
+                return true;
+            }
+        } catch (e) {
+            // illegal move
+        }
+        return false;
+    }, [game, checkGameOver]);
 
-    function makeRandomMove() {
-        const possibleMoves = game.moves({ verbose: true });
-        if (game.isGameOver() || game.isDraw() || possibleMoves.length === 0) return;
+    const makeRandomMove = useCallback(() => {
+        const possibleMoves = game.moves();
+        if (game.isGameOver() || game.isDraw() || possibleMoves.length === 0) {
+            return;
+        }
         const randomIndex = Math.floor(Math.random() * possibleMoves.length);
-        const move = possibleMoves[randomIndex];
-        safeGameMutate((game) => {
-            game.move(move.san);
-        });
-        setFen(game.fen());
-    }
+        makeMove(possibleMoves[randomIndex]);
+    }, [game, makeMove]);
 
     function onSquareClick(square: Square) {
-        setRightClickedSquares({});
-
-        function getMoves(square: Square) {
-            const moves = game.moves({
-                square,
-                verbose: true,
-            });
-            if (moves.length === 0) {
-                return;
-            }
-
-            const newSquares: Record<string, any> = {};
-            moves.map((move) => {
-                newSquares[move.to] = {
-                    background:
-                        game.get(move.to) && game.get(move.to).color !== game.get(square).color
-                            ? 'radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)'
-                            : 'radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)',
-                    borderRadius: '50%',
-                };
-                return move;
-            });
-            newSquares[square] = {
-                background: 'rgba(255, 255, 0, 0.4)',
-            };
-            setOptionSquares(newSquares);
-        }
-
         if (!moveFrom) {
-            getMoves(square);
-            setMoveFrom(square);
+            const moves = game.moves({ square, verbose: true });
+            if (moves.length > 0) {
+                setMoveFrom(square);
+                const newSquares: Record<string, any> = {};
+                moves.forEach(move => {
+                    newSquares[move.to] = {
+                        background:
+                            game.get(move.to) && game.get(move.to).color !== game.get(square).color
+                                ? 'radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)'
+                                : 'radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)',
+                        borderRadius: '50%',
+                    };
+                });
+                newSquares[square] = { background: 'rgba(255, 255, 0, 0.4)' };
+                setOptionSquares(newSquares);
+            }
             return;
         }
 
+        const moveSuccessful = makeMove({ from: moveFrom, to: square, promotion: 'q' });
 
-        const gameCopy = new Chess(game.fen());
-        const move = gameCopy.move({
-            from: moveFrom,
-            to: square,
-            promotion: 'q',
-        });
-
-        // if invalid, setMoveFrom and get available moves
-        if (move === null) {
-            getMoves(square);
-            setMoveFrom(square);
-            return;
-        }
-
-        // was a valid move, update pieces and fen
-        setFen(gameCopy.fen());
-        game.load(gameCopy.fen());
-
-
-        if (gameMode === 'computer') {
+        if (moveSuccessful && gameMode === 'computer') {
             setTimeout(makeRandomMove, 300);
         }
+
         setMoveFrom('');
         setOptionSquares({});
     }
 
-
     function onPieceDragBegin(piece: Piece, sourceSquare: Square) {
-        // From https://www.react-chessboard.com/examples#on-piece-drag-begin
-        // get list of possible moves for this square
-        const moves = game.moves({
-            square: sourceSquare,
-            verbose: true,
-        });
-
-        // if no moves, then must be end of game
-        if (moves.length === 0) {
-            return;
-        }
-
-        // highlight the square they come from
+        const moves = game.moves({ square: sourceSquare, verbose: true });
         const newSquares: Record<string, any> = {};
-        moves.map((move) => {
+        moves.forEach(move => {
             newSquares[move.to] = {
                 background:
                     game.get(move.to) && game.get(move.to).color !== game.get(sourceSquare).color
@@ -123,34 +109,29 @@ export function Chessboard({ gameMode }: ChessboardProps) {
                         : 'radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)',
                 borderRadius: '50%',
             };
-            return move;
         });
-        newSquares[sourceSquare] = {
-            background: 'rgba(255, 255, 0, 0.4)',
-        };
+        newSquares[sourceSquare] = { background: 'rgba(255, 255, 0, 0.4)' };
         setOptionSquares(newSquares);
     }
 
     function onPieceDrop(sourceSquare: Square, targetSquare: Square) {
-        const gameCopy = new Chess(game.fen());
-        const move = gameCopy.move({
+        const moveSuccessful = makeMove({
             from: sourceSquare,
             to: targetSquare,
-            promotion: 'q', // always promote to a queen for simplicity
+            promotion: 'q',
         });
-        setFen(gameCopy.fen());
-        game.load(gameCopy.fen());
 
-        // if invalid, return false
-        if (move === null) return false;
-
-
-        if (gameMode === 'computer') {
+        if (moveSuccessful && gameMode === 'computer') {
             setTimeout(makeRandomMove, 300);
         }
-
+        
         setOptionSquares({});
-        return true;
+        return moveSuccessful;
+    }
+    
+    // This is to avoid hydration errors with react-chessboard
+    if (!isClient) {
+        return <Card className="w-full max-w-lg shadow-2xl aspect-square" />;
     }
 
     return (
@@ -167,12 +148,9 @@ export function Chessboard({ gameMode }: ChessboardProps) {
                     }}
                     customSquareStyles={{
                         ...optionSquares,
-                        ...rightClickedSquares
                     }}
-
                 />
             </CardContent>
         </Card>
     );
 }
-

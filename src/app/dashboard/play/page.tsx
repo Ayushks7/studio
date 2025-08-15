@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { Chessboard } from "@/components/chessboard";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, Users, Bot } from "lucide-react";
+import { Send, Users, Bot, Clock, AlertTriangle } from "lucide-react";
 import {
     Select,
     SelectContent,
@@ -18,60 +18,147 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
-
-function PlayerInfo({ name, rating, avatarUrl, isTurn }: { name: string; rating: number; avatarUrl: string; isTurn?: boolean }) {
+function PlayerInfo({ name, rating, avatarUrl, isTurn, timer }: { name: string; rating: number; avatarUrl: string; isTurn?: boolean; timer?: string }) {
     return (
-        <div className={`flex items-center gap-4 p-2 rounded-lg ${isTurn ? 'bg-primary/10' : ''}`}>
-            <Avatar>
-                <AvatarImage src={avatarUrl} data-ai-hint="player avatar"/>
-                <AvatarFallback>{name.substring(0, 2).toUpperCase()}</AvatarFallback>
-            </Avatar>
-            <div>
-                <p className="font-semibold">{name}</p>
-                <p className="text-sm text-muted-foreground">Rating: {rating}</p>
+        <div className={`flex items-center justify-between gap-4 p-2 rounded-lg ${isTurn ? 'bg-primary/10' : ''}`}>
+            <div className="flex items-center gap-4">
+                <Avatar>
+                    <AvatarImage src={avatarUrl} data-ai-hint="player avatar"/>
+                    <AvatarFallback>{name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <p className="font-semibold">{name}</p>
+                    <p className="text-sm text-muted-foreground">Rating: {rating}</p>
+                </div>
             </div>
+            {timer && (
+                <div className="flex items-center gap-2 font-mono text-lg font-semibold bg-secondary px-3 py-1 rounded-md">
+                    <Clock className="h-5 w-5 text-muted-foreground" />
+                    {timer}
+                </div>
+            )}
         </div>
     );
 }
 
 type GameMode = "human" | "computer";
+type TimeControlType = "untimed" | "5+0" | "15+5";
 
 export default function PlayPage() {
   const [gameMode, setGameMode] = useState<GameMode>("human");
+  const [timeControl, setTimeControl] = useState<TimeControlType>("untimed");
+  const [whiteTime, setWhiteTime] = useState(0);
+  const [blackTime, setBlackTime] = useState(0);
+  const [isGameStarted, setIsGameStarted] = useState(false);
+  const [turn, setTurn] = useState<'w' | 'b'>('w');
+  const [gameOver, setGameOver] = useState(false);
+  const [gameOverMessage, setGameOverMessage] = useState("");
 
   const opponentName = gameMode === 'human' ? "Opponent (Black)" : "Computer (Black)";
-  const opponentAvatar = gameMode === 'human' ? "https://placehold.co/100x100.png" : "/bot-avatar.png"
+  const opponentAvatar = gameMode === 'human' ? "https://placehold.co/100x100.png" : "/bot-avatar.png";
+
+  const timeStringToSeconds = (time: TimeControlType) => {
+    if (time === "untimed") return Infinity;
+    const [minutes] = time.split('+').map(Number);
+    return minutes * 60;
+  }
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isGameStarted && timeControl !== 'untimed' && !gameOver) {
+      timer = setInterval(() => {
+        if (turn === 'w') {
+          setWhiteTime(prev => Math.max(0, prev - 1));
+        } else {
+          setBlackTime(prev => Math.max(0, prev - 1));
+        }
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [isGameStarted, timeControl, turn, gameOver]);
+
+  const formatTime = (seconds: number) => {
+    if (seconds === Infinity) return "∞";
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const handleStartGame = () => {
+    const startTime = timeStringToSeconds(timeControl);
+    setWhiteTime(startTime);
+    setBlackTime(startTime);
+    setIsGameStarted(true);
+    setGameOver(false);
+    setGameOverMessage("");
+  }
+  
+  const handleGameOver = (result: string) => {
+    setGameOver(true);
+    setGameOverMessage(result);
+  }
 
   return (
     <div className="flex flex-col h-screen">
       <DashboardHeader title="Live Game" />
       <main className="flex-1 grid md:grid-cols-3 gap-6 p-4 md:p-6">
         <div className="md:col-span-2 flex flex-col items-center justify-center gap-4">
+           {!isGameStarted ? (
             <Card className="w-full max-w-lg">
                 <CardHeader>
-                    <CardTitle className="font-headline">Game Mode</CardTitle>
+                    <CardTitle className="font-headline">Game Setup</CardTitle>
                 </CardHeader>
-                <CardContent>
-                    <Select value={gameMode} onValueChange={(value) => setGameMode(value as GameMode)}>
-                        <SelectTrigger className="w-[280px]">
-                            <SelectValue placeholder="Select a game mode" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="human"><Users className="mr-2 h-4 w-4" /> Play a Friend</SelectItem>
-                            <SelectItem value="computer"><Bot className="mr-2 h-4 w-4" /> Play vs. Computer</SelectItem>
-                        </SelectContent>
-                    </Select>
+                <CardContent className="space-y-4">
+                    <div>
+                        <label className="text-sm font-medium">Game Mode</label>
+                        <Select value={gameMode} onValueChange={(value) => setGameMode(value as GameMode)}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a game mode" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="human"><div className="flex items-center"><Users className="mr-2 h-4 w-4" /> Play a Friend</div></SelectItem>
+                                <SelectItem value="computer"><div className="flex items-center"><Bot className="mr-2 h-4 w-4" /> Play vs. Computer</div></SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div>
+                        <label className="text-sm font-medium">Time Control</label>
+                        <Select value={timeControl} onValueChange={(value) => setTimeControl(value as TimeControlType)}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select time control" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="untimed"><div className="flex items-center"><Clock className="mr-2 h-4 w-4" /> Untimed</div></SelectItem>
+                                <SelectItem value="5+0"><div className="flex items-center"><Clock className="mr-2 h-4 w-4" /> Blitz (5 min)</div></SelectItem>
+                                <SelectItem value="15+5"><div className="flex items-center"><Clock className="mr-2 h-4 w-4" /> Rapid (15 min)</div></SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </CardContent>
+                <CardFooter>
+                    <Button onClick={handleStartGame} className="w-full">Start Game</Button>
+                </CardFooter>
             </Card>
-            <Chessboard gameMode={gameMode} />
+           ) : (
+            <Chessboard gameMode={gameMode} onGameOver={handleGameOver} />
+           )}
         </div>
         <div className="flex flex-col gap-6">
             <Card>
                 <CardContent className="p-4 space-y-4">
-                    <PlayerInfo name={opponentName} rating={1520} avatarUrl={opponentAvatar} />
+                    <PlayerInfo name={opponentName} rating={1520} avatarUrl={opponentAvatar} isTurn={turn === 'b'} timer={isGameStarted ? formatTime(blackTime) : undefined} />
                     <Separator />
-                    <PlayerInfo name="You (White)" rating={1580} avatarUrl="https://placehold.co/100x100.png" isTurn />
+                    <PlayerInfo name="You (White)" rating={1580} avatarUrl="https://placehold.co/100x100.png" isTurn={turn === 'w'} timer={isGameStarted ? formatTime(whiteTime) : undefined} />
                 </CardContent>
             </Card>
 
@@ -107,12 +194,27 @@ export default function PlayPage() {
                          </div>
                     </div>
                 </CardContent>
-                 <CardFooter className="p-4">
+                 <CardFooter className="p-4 flex gap-2">
+                    <Button variant="outline" className="w-full">Offer Draw</Button>
                     <Button variant="destructive" className="w-full">Resign</Button>
                 </CardFooter>
             </Card>
         </div>
       </main>
+      <AlertDialog open={gameOver}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle className="text-primary"/> Game Over</AlertDialogTitle>
+            <AlertDialogDescription>
+              {gameOverMessage}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button onClick={() => setIsGameStarted(false)}>New Game</Button>
+            <AlertDialogAction>Review Game</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
