@@ -7,6 +7,15 @@ import type { Piece, Square } from 'react-chessboard/dist/chessboard/types';
 import { Card, CardContent } from './ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { makeBestMove } from '@/ai/flows/make-best-move';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from './ui/button';
+import { Icons } from './icons';
 
 type ChessboardProps = {
     gameMode: "human" | "computer";
@@ -18,6 +27,11 @@ type ChessboardProps = {
     timeControl: "untimed" | "5+0" | "15+5";
 }
 
+type PromotionMove = {
+    from: Square;
+    to: Square;
+}
+
 export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver, onTurnChange, computerDifficulty, timeControl }: ChessboardProps) {
     const { toast } = useToast();
     const game = useMemo(() => new Chess(), []);
@@ -25,6 +39,8 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
     const [moveFrom, setMoveFrom] = useState<Square | ''>('');
     const [optionSquares, setOptionSquares] = useState<Record<string, any>>({});
     const [isClient, setIsClient] = useState(false);
+    const [isPromotionDialogOpen, setIsPromotionDialogOpen] = useState(false);
+    const [promotionMove, setPromotionMove] = useState<PromotionMove | null>(null);
 
     useEffect(() => {
         setIsClient(true);
@@ -140,14 +156,24 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             return true;
         }
 
-
         if (!moveFrom) {
             const hasMoves = getNewOptionSquares(square);
             if(hasMoves) setMoveFrom(square);
             return;
         }
 
-        const moveSuccessful = makeMove({ from: moveFrom, to: square, promotion: 'q' });
+        const piece = game.get(moveFrom);
+        const isPromotion = (piece.type === 'p' && 
+                             (piece.color === 'w' && moveFrom[1] === '7' && square[1] === '8') ||
+                             (piece.color === 'b' && moveFrom[1] === '2' && square[1] === '1'));
+
+        if (isPromotion) {
+            setPromotionMove({ from: moveFrom, to: square });
+            setIsPromotionDialogOpen(true);
+            return;
+        }
+
+        const moveSuccessful = makeMove({ from: moveFrom, to: square });
 
         if (!moveSuccessful) {
             // if the move was not successful, it might be a new piece selection
@@ -163,29 +189,66 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             setOptionSquares({});
         }
     }
+    
+    function onPromotionPieceSelect(piece: 'q' | 'r' | 'b' | 'n') {
+        if (promotionMove) {
+            makeMove({ from: promotionMove.from, to: promotionMove.to, promotion: piece });
+        }
+        setPromotionMove(null);
+        setIsPromotionDialogOpen(false);
+        setMoveFrom('');
+        setOptionSquares({});
+    }
 
     // This is to avoid hydration errors with react-chessboard
     if (!isClient) {
         return <Card className="w-full max-w-lg shadow-2xl aspect-square" />;
     }
 
+    const PromotionIcon = ({ piece }: { piece: 'q' | 'r' | 'b' | 'n'}) => {
+        const PieceComponent = playerColor === 'w' 
+            ? { q: Icons.whiteQueen, r: Icons.whiteRook, b: Icons.whiteBishop, n: Icons.whiteKnight }[piece]
+            : { q: Icons.blackQueen, r: Icons.blackRook, b: Icons.blackBishop, n: Icons.blackKnight }[piece];
+        return <PieceComponent className="w-12 h-12" />;
+    }
+
+
     return (
-        <Card className="w-full max-w-lg shadow-2xl">
-            <CardContent className="p-2">
-                <ReactChessboard
-                    position={fen}
-                    onSquareClick={onSquareClick}
-                    boardOrientation={boardOrientation}
-                    arePiecesDraggable={false}
-                    customBoardStyle={{
-                        borderRadius: '0.5rem',
-                        overflow: 'hidden',
-                    }}
-                    customSquareStyles={{
-                        ...optionSquares,
-                    }}
-                />
-            </CardContent>
-        </Card>
+        <>
+            <Card className="w-full max-w-lg shadow-2xl">
+                <CardContent className="p-2">
+                    <ReactChessboard
+                        position={fen}
+                        onSquareClick={onSquareClick}
+                        boardOrientation={boardOrientation}
+                        arePiecesDraggable={false}
+                        customBoardStyle={{
+                            borderRadius: '0.5rem',
+                            overflow: 'hidden',
+                        }}
+                        customSquareStyles={{
+                            ...optionSquares,
+                        }}
+                    />
+                </CardContent>
+            </Card>
+
+             <Dialog open={isPromotionDialogOpen} onOpenChange={setIsPromotionDialogOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Promote Your Pawn</DialogTitle>
+                        <DialogDescription>
+                            Choose a piece to promote your pawn to.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex justify-around p-4">
+                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('q')}><PromotionIcon piece="q"/></Button>
+                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('r')}><PromotionIcon piece="r"/></Button>
+                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('b')}><PromotionIcon piece="b"/></Button>
+                        <Button variant="ghost" size="icon" onClick={() => onPromotionPieceSelect('n')}><PromotionIcon piece="n"/></Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }
