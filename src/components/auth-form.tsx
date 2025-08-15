@@ -35,17 +35,32 @@ export function AuthForm() {
     resolver: zodResolver(authSchema),
   });
 
-  const onSubmit = (data: AuthFormData) => {
+  const onSignInSubmit = (data: AuthFormData) => {
     setIsSubmitting(true);
     console.log(data);
     toast({
-      title: "Welcome!",
+      title: "Welcome Back!",
       description: "You have been successfully logged in.",
     });
     // Simulate API call
     setTimeout(() => {
         // This would typically be a router.push() to the dashboard
         document.getElementById('login-link')?.click();
+        setIsSubmitting(false);
+    }, 1000);
+  };
+
+  const onSignUpSubmit = (data: AuthFormData) => {
+    setIsSubmitting(true);
+    console.log(data);
+    toast({
+      title: "Account Created!",
+      description: "You have been successfully signed up.",
+    });
+    // Simulate API call
+    setTimeout(() => {
+        // This would typically be a router.push() to the dashboard
+        document.getElementById('onboarding-link')?.click();
         setIsSubmitting(false);
     }, 1000);
   };
@@ -65,7 +80,7 @@ export function AuthForm() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSignInSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="rollno-in">College Roll No.</Label>
                 <Input id="rollno-in" type="text" placeholder="1601..." {...register("rollno")} />
@@ -94,7 +109,7 @@ export function AuthForm() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSignUpSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="rollno-up">College Roll No.</Label>
                 <Input id="rollno-up" type="text" placeholder="1601..." {...register("rollno")} />
@@ -109,6 +124,7 @@ export function AuthForm() {
                 {isSubmitting && <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />}
                 Sign Up
               </Button>
+              <Link id="onboarding-link" href="/onboarding" className="hidden">Onboarding</Link>
             </form>
           </CardContent>
         </Card>
