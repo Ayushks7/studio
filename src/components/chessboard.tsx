@@ -65,7 +65,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
     }, [game, checkGameOver]);
 
     const makeComputerMove = useCallback(() => {
-        const possibleMoves = game.moves();
+        const possibleMoves = game.moves({ verbose: false });
         if (game.isGameOver() || game.isDraw() || possibleMoves.length === 0) {
             return;
         }
@@ -106,42 +106,6 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         setOptionSquares({});
     }
 
-    function onPieceDragBegin(piece: Piece, sourceSquare: Square) {
-        if (!isPlayerTurn()) return false;
-        
-        const moves = game.moves({ square: sourceSquare, verbose: true });
-        const newSquares: Record<string, any> = {};
-        moves.forEach(move => {
-            newSquares[move.to] = {
-                background:
-                    game.get(move.to) && game.get(move.to).color !== game.get(sourceSquare).color
-                        ? 'radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)'
-                        : 'radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)',
-                borderRadius: '50%',
-            };
-        });
-        newSquares[sourceSquare] = { background: 'rgba(255, 255, 0, 0.4)' };
-        setOptionSquares(newSquares);
-        return true;
-    }
-
-    function onPieceDrop(sourceSquare: Square, targetSquare: Square) {
-        if (!isPlayerTurn()) return false;
-        
-        const moveSuccessful = makeMove({
-            from: sourceSquare,
-            to: targetSquare,
-            promotion: 'q',
-        });
-
-        if (moveSuccessful && gameMode === 'computer') {
-            setTimeout(makeComputerMove, 300);
-        }
-        
-        setOptionSquares({});
-        return moveSuccessful;
-    }
-
     // This is to avoid hydration errors with react-chessboard
     if (!isClient) {
         return <Card className="w-full max-w-lg shadow-2xl aspect-square" />;
@@ -153,10 +117,8 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
                 <ReactChessboard
                     position={fen}
                     onSquareClick={onSquareClick}
-                    onPieceDragBegin={onPieceDragBegin}
-                    onPieceDrop={onPieceDrop}
                     boardOrientation={boardOrientation}
-                    arePiecesDraggable={isPlayerTurn()}
+                    arePiecesDraggable={false}
                     customBoardStyle={{
                         borderRadius: '0.5rem',
                         overflow: 'hidden',

@@ -22,6 +22,8 @@ export function DailyPuzzle() {
     const game = useMemo(() => new Chess(puzzle.fen), []);
     const [fen, setFen] = useState(game.fen());
     const [moveIndex, setMoveIndex] = useState(0);
+    const [moveFrom, setMoveFrom] = useState<Square | ''>('');
+    const [optionSquares, setOptionSquares] = useState<Record<string, any>>({});
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -41,48 +43,75 @@ export function DailyPuzzle() {
         return null;
     };
 
-    const onPieceDrop = (sourceSquare: Square, targetSquare: Square, piece: string) => {
+    function onSquareClick(square: Square) {
+        // user's turn
+        if (moveIndex % 2 !== 0) return;
+
+        if (!moveFrom) {
+            const moves = game.moves({ square, verbose: true });
+            if (moves.length > 0) {
+                setMoveFrom(square);
+                const newSquares: Record<string, any> = {};
+                moves.forEach(move => {
+                    newSquares[move.to] = {
+                        background:
+                            game.get(move.to) && game.get(move.to).color !== game.get(square).color
+                                ? 'radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)'
+                                : 'radial-gradient(circle, rgba(0,0,0,.1) 25%, transparent 25%)',
+                        borderRadius: '50%',
+                    };
+                });
+                newSquares[square] = { background: 'rgba(255, 255, 0, 0.4)' };
+                setOptionSquares(newSquares);
+            }
+            return;
+        }
+
         const gameCopy = new Chess(game.fen());
         const move = gameCopy.move({
-            from: sourceSquare,
-            to: targetSquare,
+            from: moveFrom,
+            to: square,
             promotion: 'q', // always promote to a queen for simplicity
         });
 
         // illegal move
         if (move === null) {
-            toast({ title: "Incorrect Move", description: "That's not a legal move. Try again!", variant: "destructive" });
-            return false;
+            setMoveFrom('');
+            setOptionSquares({});
+            return;
         }
-
+        
         const expectedMove = puzzle.solution[moveIndex];
         
-        if (move && move.san === expectedMove) {
-            setFen(game.fen()); // This might seem redundant but it's not. `game` is the source of truth.
-            makeMove({from: sourceSquare, to: targetSquare, promotion: 'q'});
-            setMoveIndex(moveIndex + 1);
-            if (moveIndex + 1 < puzzle.solution.length) {
+        if (move.san === expectedMove) {
+            makeMove({ from: moveFrom, to: square, promotion: 'q' });
+            const newMoveIndex = moveIndex + 1;
+            setMoveIndex(newMoveIndex);
+
+            if (newMoveIndex < puzzle.solution.length) {
                 // Computer's turn
                 setTimeout(() => {
-                    const computerMove = puzzle.solution[moveIndex + 1];
+                    const computerMove = puzzle.solution[newMoveIndex];
                     makeMove(computerMove);
-                    setMoveIndex(moveIndex + 2);
+                    setMoveIndex(newMoveIndex + 1);
                 }, 500);
             } else {
                 toast({ title: "Success!", description: "Puzzle solved correctly!" });
             }
-            return true;
         } else {
-            // Incorrect move, reset the puzzle
             toast({ title: "Incorrect Move", description: "That's not the right solution. Try again!", variant: "destructive" });
-            return false;
         }
-    };
+
+        setMoveFrom('');
+        setOptionSquares({});
+    }
     
     const resetPuzzle = () => {
         game.load(puzzle.fen);
         setFen(game.fen());
         setMoveIndex(0);
+        setMoveFrom('');
+        setOptionSquares({});
         toast({ title: "Puzzle Reset", description: "The puzzle has been reset." });
     }
 
@@ -96,10 +125,14 @@ export function DailyPuzzle() {
                  <div className="w-full max-w-sm">
                     <ReactChessboard
                         position={fen}
-                        onPieceDrop={onPieceDrop}
+                        onSquareClick={onSquareClick}
+                        arePiecesDraggable={false}
                          customBoardStyle={{
                             borderRadius: '0.5rem',
                             overflow: 'hidden',
+                        }}
+                         customSquareStyles={{
+                            ...optionSquares,
                         }}
                     />
                 </div>
