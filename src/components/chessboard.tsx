@@ -72,10 +72,13 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         if (game.isGameOver() || isPlayerTurn()) {
             return;
         }
-
+    
         const possibleMoves = game.moves({ verbose: true });
-        if (possibleMoves.length === 0) return;
-
+        if (possibleMoves.length === 0) {
+            checkGameOver();
+            return;
+        }
+    
         // Difficulty Threshold: 1200 ELO
         // Below this, the AI plays random moves. Above this, it starts using the Genkit flow.
         const useAIBestMove = computerDifficulty > 1200;
@@ -83,7 +86,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         // The higher the difficulty above the threshold, the higher the chance of using the best move.
         const bestMoveChance = (computerDifficulty - 1200) / (2000 - 1200);
         let move;
-
+    
         if (useAIBestMove && Math.random() < bestMoveChance) {
              try {
                 const result = await makeBestMove({ fen: game.fen() });
@@ -91,20 +94,29 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             } catch (error) {
                 console.error("AI failed to make a move, making a random one.", error);
                 const randomIndex = Math.floor(Math.random() * possibleMoves.length);
-                move = possibleMoves[randomIndex];
+                move = possibleMoves[randomIndex].san;
             }
         } else {
              const randomIndex = Math.floor(Math.random() * possibleMoves.length);
-             move = possibleMoves[randomIndex];
+             move = possibleMoves[randomIndex].san;
         }
-
+    
         const moveResult = game.move(move);
         if (moveResult) {
             setFen(game.fen());
             onTurnChange(game.turn());
+            checkGameOver();
+        } else {
+            // Fallback to a random move if the suggested move is illegal for some reason
+            const randomIndex = Math.floor(Math.random() * possibleMoves.length);
+            const fallbackMove = possibleMoves[randomIndex].san;
+            game.move(fallbackMove);
+            setFen(game.fen());
+            onTurnChange(game.turn());
+            checkGameOver();
         }
-
-    }, [game, isPlayerTurn, computerDifficulty, onTurnChange]);
+    
+    }, [game, isPlayerTurn, computerDifficulty, onTurnChange, checkGameOver]);
 
 
     const makeMove = useCallback((move: string | { from: string; to: string; promotion?: string }) => {
@@ -127,7 +139,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             // Use a timeout to make the computer's move feel more natural
             setTimeout(makeComputerMove, 500);
         }
-    }, [fen, gameMode, playerColor, makeComputerMove, game, isPlayerTurn]);
+    }, [fen, gameMode, isPlayerTurn, makeComputerMove, game]);
 
 
     function onSquareClick(square: Square) {
@@ -213,7 +225,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         const PieceComponent = playerColor === 'w' 
             ? { q: Icons.whiteQueen, r: Icons.whiteRook, b: Icons.whiteBishop, n: Icons.whiteKnight }[piece]
             : { q: Icons.blackQueen, r: Icons.blackRook, b: Icons.blackBishop, n: Icons.blackKnight }[piece];
-        return <PieceComponent className="w-16 h-16" />;
+        return <PieceComponent className="w-24 h-24" />;
     }
 
 
@@ -246,10 +258,10 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
                         </DialogDescription>
                     </DialogHeader>
                     <div className="flex justify-around p-4">
-                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('q')}><PromotionIcon piece="q"/></Button>
-                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('r')}><PromotionIcon piece="r"/></Button>
-                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('b')}><PromotionIcon piece="b"/></Button>
-                        <Button variant="ghost" size="icon" className="h-20 w-20" onClick={() => onPromotionPieceSelect('n')}><PromotionIcon piece="n"/></Button>
+                        <Button variant="ghost" size="icon" className="h-28 w-28" onClick={() => onPromotionPieceSelect('q')}><PromotionIcon piece="q"/></Button>
+                        <Button variant="ghost" size="icon" className="h-28 w-28" onClick={() => onPromotionPieceSelect('r')}><PromotionIcon piece="r"/></Button>
+                        <Button variant="ghost" size="icon" className="h-28 w-28" onClick={() => onPromotionPieceSelect('b')}><PromotionIcon piece="b"/></Button>
+                        <Button variant="ghost" size="icon" className="h-28 w-28" onClick={() => onPromotionPieceSelect('n')}><PromotionIcon piece="n"/></Button>
                     </div>
                 </DialogContent>
             </Dialog>
