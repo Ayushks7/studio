@@ -3,6 +3,7 @@
 
 import { suggestOpponent as suggestOpponentFlow, type SuggestOpponentInput } from '@/ai/flows/suggest-opponent';
 import { analyzeGame as analyzeGameFlow, type AnalyzeGameInput } from '@/ai/flows/analyze-game';
+import { analyzePuzzle as analyzePuzzleFlow, type AnalyzePuzzleInput } from '@/ai/flows/analyze-puzzle';
 import { z } from 'zod';
 
 const SuggestOpponentInputSchema = z.object({
@@ -16,6 +17,12 @@ const AnalyzeGameInputSchema = z.object({
   userId: z.string(),
 });
 
+const AnalyzePuzzleInputSchema = z.object({
+    pgn: z.string(),
+    startingFen: z.string(),
+    solution: z.string(),
+});
+
 
 export async function suggestOpponent(input: SuggestOpponentInput) {
     const validatedInput = SuggestOpponentInputSchema.parse(input);
@@ -25,4 +32,9 @@ export async function suggestOpponent(input: SuggestOpponentInput) {
 export async function analyzeGame(input: AnalyzeGameInput) {
     const validatedInput = AnalyzeGameInputSchema.parse(input);
     return await analyzeGameFlow(validatedInput);
+}
+
+export async function analyzePuzzle(input: AnalyzePuzzleInput) {
+    const validatedInput = AnalyzePuzzleInputSchema.parse(input);
+    return await analyzePuzzleFlow(validatedInput);
 }
