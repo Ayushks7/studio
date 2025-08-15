@@ -1,4 +1,7 @@
 
+'use client';
+
+import { useState, useEffect } from 'react';
 import { DashboardHeader } from "@/components/dashboard-header";
 import {
   Card,
@@ -20,19 +23,28 @@ import {
 import { BarChart, Star, Camera } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
+const defaultUser = {
+    name: 'New Player',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    rating: 400,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    department: 'N/A',
+    year: 'N/A',
+};
 
 export default function ProfilePage() {
-    const user = {
-        name: 'User',
-        avatarUrl: 'https://placehold.co/100x100.png',
-        rating: 400,
-        wins: 0,
-        losses: 0,
-        draws: 0,
-        department: 'N/A',
-        class: 'N/A',
-    };
+    const [user, setUser] = useState(defaultUser);
     const userGames: any[] = [];
+
+    useEffect(() => {
+        const storedProfile = localStorage.getItem('userProfile');
+        if (storedProfile) {
+            const profileData = JSON.parse(storedProfile);
+            setUser(profileData);
+        }
+    }, []);
 
   return (
     <>
@@ -55,7 +67,7 @@ export default function ProfilePage() {
                     <CardDescription>Department of {user.department}</CardDescription>
                 </CardHeader>
                 <CardContent className="text-center">
-                    <Badge variant="secondary">Class: {user.class}</Badge>
+                    <Badge variant="secondary">Class: {user.year}</Badge>
                 </CardContent>
             </Card>
              <Card>

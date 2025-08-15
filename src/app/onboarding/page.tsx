@@ -5,7 +5,6 @@ import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,17 +51,35 @@ export default function OnboardingPage() {
 
   const onSubmit = (data: OnboardingFormData) => {
     setIsSubmitting(true);
-    console.log(data);
-    // Here you would typically save the user data to your database
-    toast({
-      title: 'Profile Complete!',
-      description: "You're all set up. Welcome to Campus Clash Chess!",
-    });
+    try {
+      // Save user data to localStorage
+      const userProfile = {
+        ...data,
+        rating: 400,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        avatarUrl: 'https://placehold.co/100x100.png',
+      }
+      localStorage.setItem('userProfile', JSON.stringify(userProfile));
 
-    setTimeout(() => {
-      router.push('/dashboard');
-      setIsSubmitting(false);
-    }, 1000);
+      toast({
+        title: 'Profile Complete!',
+        description: "You're all set up. Welcome to Campus Clash Chess!",
+      });
+
+      setTimeout(() => {
+        router.push('/dashboard');
+        setIsSubmitting(false);
+      }, 1000);
+    } catch (error) {
+        toast({
+            title: 'Error',
+            description: 'Could not save your profile. Please try again.',
+            variant: 'destructive',
+        });
+        setIsSubmitting(false);
+    }
   };
 
   return (
@@ -117,10 +134,10 @@ export default function OnboardingPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="1">1st Year</SelectItem>
-                          <SelectItem value="2">2nd Year</SelectItem>
-                          <SelectItem value="3">3rd Year</SelectItem>
-                          <SelectItem value="4">4th Year</SelectItem>
+                          <SelectItem value="1st Year">1st Year</SelectItem>
+                          <SelectItem value="2nd Year">2nd Year</SelectItem>
+                          <SelectItem value="3rd Year">3rd Year</SelectItem>
+                          <SelectItem value="4th Year">4th Year</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
