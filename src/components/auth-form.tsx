@@ -40,6 +40,9 @@ const signUpSchema = z.object({
 type SignInFormData = z.infer<typeof signInSchema>;
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
+// In-memory store for users (for simulation purposes)
+const userStore: SignUpFormData[] = [];
+
 export function AuthForm() {
   const { toast } = useToast();
   const router = useRouter();
@@ -56,23 +59,46 @@ export function AuthForm() {
 
   const onSignInSubmit = (data: SignInFormData) => {
     setIsSubmitting(true);
-    console.log(data);
-    // This is where you would check if the user exists
-    // For now, we'll simulate a successful login
-    toast({
-      title: "Welcome Back!",
-      description: "You have been successfully logged in.",
-    });
-    setTimeout(() => {
-        router.push('/dashboard');
+    
+    const userExists = userStore.find(
+        (user) => user.rollno === data.rollno && user.password === data.password
+    );
+
+    if (userExists) {
+        toast({
+            title: "Welcome Back!",
+            description: "You have been successfully logged in.",
+        });
+        setTimeout(() => {
+            router.push('/dashboard');
+            setIsSubmitting(false);
+        }, 1000);
+    } else {
+        toast({
+            title: "Sign In Failed",
+            description: "Invalid credentials. Please check your roll number and password.",
+            variant: "destructive",
+        });
         setIsSubmitting(false);
-    }, 1000);
+    }
   };
 
   const onSignUpSubmit = (data: SignUpFormData) => {
     setIsSubmitting(true);
-    console.log(data);
-    // This is where you would create a new user
+
+    const userExists = userStore.find((user) => user.rollno === data.rollno);
+
+    if (userExists) {
+        toast({
+            title: "Sign Up Failed",
+            description: "An account with this roll number already exists.",
+            variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+    }
+
+    userStore.push(data);
     toast({
       title: "Account Created!",
       description: "You have been successfully signed up.",
