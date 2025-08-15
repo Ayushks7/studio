@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -18,7 +19,7 @@ const AnalyzeGameInputSchema = z.object({
 export type AnalyzeGameInput = z.infer<typeof AnalyzeGameInputSchema>;
 
 const AnalyzeGameOutputSchema = z.object({
-  analysis: z.string().describe('The AI analysis of the game, including areas for improvement and suggested strategies.'),
+  analysis: z.string().describe('A detailed, move-by-move analysis of the chess game. For each key move, provide an evaluation, identify any mistakes (blunders, inaccuracies), and suggest better alternatives. Conclude with a summary of the user\'s performance, highlighting strengths, weaknesses, and areas for improvement.'),
 });
 export type AnalyzeGameOutput = z.infer<typeof AnalyzeGameOutputSchema>;
 
@@ -30,10 +31,15 @@ const analyzeGamePrompt = ai.definePrompt({
   name: 'analyzeGamePrompt',
   input: {schema: AnalyzeGameInputSchema},
   output: {schema: AnalyzeGameOutputSchema},
-  prompt: `You are an expert chess tutor. Analyze the following chess game provided in PGN format and provide personalized feedback to the user, identified by their user ID. Identify areas for improvement and suggest new strategies.
+  prompt: `You are an expert chess grandmaster and tutor. Your task is to provide a comprehensive analysis of a chess game from the perspective of the user (identified by their userId).
 
-PGN: {{{pgn}}}
-User ID: {{{userId}}}`,
+Analyze the following chess game provided in PGN format. Provide a detailed, move-by-move report. For each significant move, offer an evaluation, judge whether it was a good move or a mistake (blunder, inaccuracy), and suggest concrete alternative moves with explanations.
+
+After the move-by-move analysis, provide a final summary report. This report should cover the user's overall performance, including their strengths, weaknesses (e.g., opening, mid-game, endgame), and actionable advice for improvement.
+
+User ID: {{{userId}}}
+Game PGN:
+{{{pgn}}}`,
 });
 
 const analyzeGameFlow = ai.defineFlow(

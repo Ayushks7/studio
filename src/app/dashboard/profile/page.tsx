@@ -1,3 +1,4 @@
+
 import { DashboardHeader } from "@/components/dashboard-header";
 import {
   Card,
@@ -17,7 +18,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { players, games } from "@/lib/data";
-import { BarChart, CheckCircle, XCircle, MinusCircle, Star } from 'lucide-react';
+import { BarChart, CheckCircle, XCircle, MinusCircle, Star, Camera } from 'lucide-react';
+import { Button } from "@/components/ui/button";
 
 
 export default function ProfilePage() {
@@ -31,10 +33,16 @@ export default function ProfilePage() {
         <div className="md:col-span-1 space-y-8">
              <Card>
                 <CardHeader className="items-center text-center">
-                    <Avatar className="h-24 w-24 mb-4">
-                        <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="user avatar"/>
-                        <AvatarFallback>{user.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                    </Avatar>
+                    <div className="relative">
+                        <Avatar className="h-24 w-24 mb-4">
+                            <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="user avatar"/>
+                            <AvatarFallback>{user.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <Button variant="outline" size="icon" className="absolute bottom-4 right-0 rounded-full">
+                            <Camera className="h-4 w-4"/>
+                            <span className="sr-only">Change Profile Picture</span>
+                        </Button>
+                    </div>
                     <CardTitle className="font-headline text-2xl">{user.name}</CardTitle>
                     <CardDescription>Department of {user.department}</CardDescription>
                 </CardHeader>
