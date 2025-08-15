@@ -9,10 +9,12 @@ import { useToast } from '@/hooks/use-toast';
 
 type ChessboardProps = {
     gameMode: "human" | "computer";
+    playerColor: 'w' | 'b';
+    boardOrientation: 'white' | 'black';
     onGameOver: (result: string) => void;
 }
 
-export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
+export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver }: ChessboardProps) {
     const { toast } = useToast();
     const game = useMemo(() => new Chess(), []);
     const [fen, setFen] = useState(game.fen());
@@ -23,6 +25,10 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
     useEffect(() => {
         setIsClient(true);
     }, []);
+
+     const isPlayerTurn = () => {
+        return game.turn() === playerColor;
+    }
     
     const checkGameOver = useCallback(() => {
         if (game.isGameOver()) {
@@ -58,7 +64,7 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
         return false;
     }, [game, checkGameOver]);
 
-    const makeRandomMove = useCallback(() => {
+    const makeComputerMove = useCallback(() => {
         const possibleMoves = game.moves();
         if (game.isGameOver() || game.isDraw() || possibleMoves.length === 0) {
             return;
@@ -68,6 +74,8 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
     }, [game, makeMove]);
 
     function onSquareClick(square: Square) {
+        if (!isPlayerTurn()) return;
+
         if (!moveFrom) {
             const moves = game.moves({ square, verbose: true });
             if (moves.length > 0) {
@@ -91,7 +99,7 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
         const moveSuccessful = makeMove({ from: moveFrom, to: square, promotion: 'q' });
 
         if (moveSuccessful && gameMode === 'computer') {
-            setTimeout(makeRandomMove, 300);
+            setTimeout(makeComputerMove, 300);
         }
 
         setMoveFrom('');
@@ -99,6 +107,8 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
     }
 
     function onPieceDragBegin(piece: Piece, sourceSquare: Square) {
+        if (!isPlayerTurn()) return false;
+        
         const moves = game.moves({ square: sourceSquare, verbose: true });
         const newSquares: Record<string, any> = {};
         moves.forEach(move => {
@@ -112,9 +122,12 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
         });
         newSquares[sourceSquare] = { background: 'rgba(255, 255, 0, 0.4)' };
         setOptionSquares(newSquares);
+        return true;
     }
 
     function onPieceDrop(sourceSquare: Square, targetSquare: Square) {
+        if (!isPlayerTurn()) return false;
+        
         const moveSuccessful = makeMove({
             from: sourceSquare,
             to: targetSquare,
@@ -122,13 +135,13 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
         });
 
         if (moveSuccessful && gameMode === 'computer') {
-            setTimeout(makeRandomMove, 300);
+            setTimeout(makeComputerMove, 300);
         }
         
         setOptionSquares({});
         return moveSuccessful;
     }
-    
+
     // This is to avoid hydration errors with react-chessboard
     if (!isClient) {
         return <Card className="w-full max-w-lg shadow-2xl aspect-square" />;
@@ -142,6 +155,8 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
                     onSquareClick={onSquareClick}
                     onPieceDragBegin={onPieceDragBegin}
                     onPieceDrop={onPieceDrop}
+                    boardOrientation={boardOrientation}
+                    arePiecesDraggable={isPlayerTurn()}
                     customBoardStyle={{
                         borderRadius: '0.5rem',
                         overflow: 'hidden',
@@ -154,3 +169,4 @@ export function Chessboard({ gameMode, onGameOver }: ChessboardProps) {
         </Card>
     );
 }
+    

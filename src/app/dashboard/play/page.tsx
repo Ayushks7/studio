@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, Users, Bot, Clock, AlertTriangle } from "lucide-react";
+import { Send, Users, Bot, Clock, AlertTriangle, Shuffle } from "lucide-react";
 import {
     Select,
     SelectContent,
@@ -53,10 +53,15 @@ function PlayerInfo({ name, rating, avatarUrl, isTurn, timer }: { name: string; 
 
 type GameMode = "human" | "computer";
 type TimeControlType = "untimed" | "5+0" | "15+5";
+type PlayerColor = "white" | "black" | "random";
+type BoardOrientation = "white" | "black";
 
 export default function PlayPage() {
   const [gameMode, setGameMode] = useState<GameMode>("human");
   const [timeControl, setTimeControl] = useState<TimeControlType>("untimed");
+  const [playerColor, setPlayerColor] = useState<PlayerColor>("random");
+  const [boardOrientation, setBoardOrientation] = useState<BoardOrientation>("white");
+  const [assignedColor, setAssignedColor] = useState<'w' | 'b'>('w');
   const [whiteTime, setWhiteTime] = useState(0);
   const [blackTime, setBlackTime] = useState(0);
   const [isGameStarted, setIsGameStarted] = useState(false);
@@ -64,7 +69,8 @@ export default function PlayPage() {
   const [gameOver, setGameOver] = useState(false);
   const [gameOverMessage, setGameOverMessage] = useState("");
 
-  const opponentName = gameMode === 'human' ? "Opponent (Black)" : "Computer (Black)";
+
+  const opponentName = gameMode === 'human' ? "Opponent" : "Computer";
   const opponentAvatar = gameMode === 'human' ? "https://placehold.co/100x100.png" : "/bot-avatar.png";
 
   const timeStringToSeconds = (time: TimeControlType) => {
@@ -96,6 +102,20 @@ export default function PlayPage() {
 
   const handleStartGame = () => {
     const startTime = timeStringToSeconds(timeControl);
+    let finalColor: 'w' | 'b';
+
+    if (gameMode === 'human') {
+        finalColor = Math.random() > 0.5 ? 'w' : 'b';
+    } else {
+        if (playerColor === 'random') {
+            finalColor = Math.random() > 0.5 ? 'w' : 'b';
+        } else {
+            finalColor = playerColor === 'white' ? 'w' : 'b';
+        }
+    }
+    
+    setAssignedColor(finalColor);
+    setBoardOrientation(finalColor === 'w' ? 'white' : 'black');
     setWhiteTime(startTime);
     setBlackTime(startTime);
     setIsGameStarted(true);
@@ -107,6 +127,10 @@ export default function PlayPage() {
     setGameOver(true);
     setGameOverMessage(result);
   }
+
+  const whitePlayer = { name: assignedColor === 'w' ? "You" : opponentName, rating: assignedColor === 'w' ? 1580 : 1520, avatarUrl: assignedColor === 'w' ? "https://placehold.co/100x100.png" : opponentAvatar };
+  const blackPlayer = { name: assignedColor === 'b' ? "You" : opponentName, rating: assignedColor === 'b' ? 1580 : 1520, avatarUrl: assignedColor === 'b' ? "https://placehold.co/100x100.png" : opponentAvatar };
+
 
   return (
     <div className="flex flex-col h-screen">
@@ -144,21 +168,36 @@ export default function PlayPage() {
                             </SelectContent>
                         </Select>
                     </div>
+                    {gameMode === 'computer' && (
+                         <div>
+                            <label className="text-sm font-medium">Your Color</label>
+                            <Select value={playerColor} onValueChange={(value) => setPlayerColor(value as PlayerColor)}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select your color" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="random"><div className="flex items-center"><Shuffle className="mr-2 h-4 w-4" /> Random</div></SelectItem>
+                                    <SelectItem value="white"><div className="flex items-center"><div className="mr-2 h-4 w-4 rounded-full bg-white border"/> White</div></SelectItem>
+                                    <SelectItem value="black"><div className="flex items-center"><div className="mr-2 h-4 w-4 rounded-full bg-black border"/> Black</div></SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </CardContent>
                 <CardFooter>
                     <Button onClick={handleStartGame} className="w-full">Start Game</Button>
                 </CardFooter>
             </Card>
            ) : (
-            <Chessboard gameMode={gameMode} onGameOver={handleGameOver} />
+            <Chessboard gameMode={gameMode} onGameOver={handleGameOver} playerColor={assignedColor} boardOrientation={boardOrientation} />
            )}
         </div>
         <div className="flex flex-col gap-6">
             <Card>
                 <CardContent className="p-4 space-y-4">
-                    <PlayerInfo name={opponentName} rating={1520} avatarUrl={opponentAvatar} isTurn={turn === 'b'} timer={isGameStarted ? formatTime(blackTime) : undefined} />
+                    <PlayerInfo name={`${blackPlayer.name} (Black)`} rating={blackPlayer.rating} avatarUrl={blackPlayer.avatarUrl} isTurn={turn === 'b'} timer={isGameStarted ? formatTime(blackTime) : undefined} />
                     <Separator />
-                    <PlayerInfo name="You (White)" rating={1580} avatarUrl="https://placehold.co/100x100.png" isTurn={turn === 'w'} timer={isGameStarted ? formatTime(whiteTime) : undefined} />
+                    <PlayerInfo name={`${whitePlayer.name} (White)`} rating={whitePlayer.rating} avatarUrl={whitePlayer.avatarUrl} isTurn={turn === 'w'} timer={isGameStarted ? formatTime(whiteTime) : undefined} />
                 </CardContent>
             </Card>
 
@@ -182,7 +221,7 @@ export default function PlayPage() {
                     <div className="p-4 text-sm flex flex-col justify-between">
                          <ScrollArea className="h-40 md:h-56">
                             <div className="space-y-2">
-                                <p><span className="font-semibold">{opponentName.split(" ")[0]}:</span> Good luck!</p>
+                                <p><span className="font-semibold">{opponentName}:</span> Good luck!</p>
                                 <p><span className="font-semibold text-primary">You:</span> You too!</p>
                             </div>
                          </ScrollArea>
