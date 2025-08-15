@@ -87,14 +87,21 @@ export default function ProfilePage() {
     };
 
     const getResultText = (game: Game) => {
+        if (!user) return 'N/A';
         const isWhite = game.whitePlayer.id === user.id;
+        const isBlack = game.blackPlayer.id === user.id;
+
         if (game.result === '1-0') return isWhite ? 'Win' : 'Loss';
-        if (game.result === '0-1') return isWhite ? 'Loss' : 'Win';
-        return 'Draw';
+        if (game.result === '0-1') return isBlack ? 'Win' : 'Loss';
+        if (game.result === '1/2-1/2') return 'Draw';
+        return 'N/A';
     }
 
     const getOpponent = (game: Game) => {
-        return game.whitePlayer.id === user.id ? game.blackPlayer : game.whitePlayer;
+        if (!user) return { name: 'Opponent', rating: 'N/A' };
+        const opponent = game.whitePlayer.id === user.id ? game.blackPlayer : game.whitePlayer;
+        const opponentRating = game.type === 'computer' ? opponent.ratingPvC : opponent.ratingPvP;
+        return { name: opponent.name, rating: opponentRating };
     }
 
   return (
@@ -188,14 +195,16 @@ export default function ProfilePage() {
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                userGames.map(game => (
+                                userGames.map(game => {
+                                    const opponent = getOpponent(game);
+                                    return (
                                     <TableRow key={game.id}>
-                                        <TableCell>{getOpponent(game).name}</TableCell>
+                                        <TableCell>{opponent.name} ({opponent.rating})</TableCell>
                                         <TableCell>{getResultText(game)}</TableCell>
                                         <TableCell className="capitalize">{game.type}</TableCell>
                                         <TableCell>{format(new Date(game.date), 'dd MMM yyyy')}</TableCell>
                                     </TableRow>
-                                ))
+                                )})
                             )}
                         </TableBody>
                     </Table>
