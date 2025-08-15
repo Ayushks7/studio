@@ -86,10 +86,9 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         if (moveResult) {
             setFen(game.fen());
             onTurnChange(game.turn());
-            checkGameOver();
         }
 
-    }, [game, isPlayerTurn, computerDifficulty, checkGameOver, onTurnChange]);
+    }, [game, isPlayerTurn, computerDifficulty, onTurnChange]);
 
 
     const makeMove = useCallback((move: string | { from: string; to: string; promotion?: string }) => {
@@ -98,7 +97,6 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             if (result) {
                 setFen(game.fen());
                 onTurnChange(game.turn());
-                // Wrapped in useEffect, this will now be called after the state update
                 return true;
             }
         } catch (e) {
