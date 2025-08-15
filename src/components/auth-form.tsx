@@ -60,11 +60,19 @@ export function AuthForm() {
   const onSignInSubmit = (data: SignInFormData) => {
     setIsSubmitting(true);
     
-    const userExists = userStore.find(
-        (user) => user.rollno === data.rollno && user.password === data.password
-    );
+    const userInDb = userStore.find((user) => user.rollno === data.rollno);
 
-    if (userExists) {
+    if (!userInDb) {
+         toast({
+            title: "Sign In Failed",
+            description: "An account with this roll number does not exist.",
+            variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+    }
+
+    if (userInDb.password === data.password) {
         toast({
             title: "Welcome Back!",
             description: "You have been successfully logged in.",
@@ -76,7 +84,7 @@ export function AuthForm() {
     } else {
         toast({
             title: "Sign In Failed",
-            description: "Invalid credentials. Please check your roll number and password.",
+            description: "Invalid credentials. Please check your password.",
             variant: "destructive",
         });
         setIsSubmitting(false);
