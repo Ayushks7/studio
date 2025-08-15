@@ -1,13 +1,14 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Chess } from 'chess.js';
-import { Chessboard } from 'react-chessboard';
+import { Chessboard as ReactChessboard } from 'react-chessboard';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Puzzle } from "lucide-react";
+import type { Square } from 'react-chessboard/dist/chessboard/types';
+
 
 // Example puzzle: White to move and mate in 2
 const puzzle = {
@@ -21,6 +22,11 @@ export function DailyPuzzle() {
     const game = useMemo(() => new Chess(puzzle.fen), []);
     const [fen, setFen] = useState(game.fen());
     const [moveIndex, setMoveIndex] = useState(0);
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
     const makeMove = (move: string | { from: string; to: string; promotion?: string }) => {
         try {
@@ -35,17 +41,25 @@ export function DailyPuzzle() {
         return null;
     };
 
-    const onPieceDrop = (sourceSquare: string, targetSquare: string) => {
-        const move = {
+    const onPieceDrop = (sourceSquare: Square, targetSquare: Square, piece: string) => {
+        const gameCopy = new Chess(game.fen());
+        const move = gameCopy.move({
             from: sourceSquare,
             to: targetSquare,
-            promotion: 'q',
-        };
+            promotion: 'q', // always promote to a queen for simplicity
+        });
+
+        // illegal move
+        if (move === null) {
+            toast({ title: "Incorrect Move", description: "That's not a legal move. Try again!", variant: "destructive" });
+            return false;
+        }
 
         const expectedMove = puzzle.solution[moveIndex];
-        const moveResult = makeMove(move);
-
-        if (moveResult && moveResult.san === expectedMove) {
+        
+        if (move && move.san === expectedMove) {
+            setFen(game.fen()); // This might seem redundant but it's not. `game` is the source of truth.
+            makeMove({from: sourceSquare, to: targetSquare, promotion: 'q'});
             setMoveIndex(moveIndex + 1);
             if (moveIndex + 1 < puzzle.solution.length) {
                 // Computer's turn
@@ -60,10 +74,7 @@ export function DailyPuzzle() {
             return true;
         } else {
             // Incorrect move, reset the puzzle
-            game.load(puzzle.fen);
-            setFen(game.fen());
-            setMoveIndex(0);
-            toast({ title: "Incorrect Move", description: "That's not the right move. Try again!", variant: "destructive" });
+            toast({ title: "Incorrect Move", description: "That's not the right solution. Try again!", variant: "destructive" });
             return false;
         }
     };
@@ -75,18 +86,15 @@ export function DailyPuzzle() {
         toast({ title: "Puzzle Reset", description: "The puzzle has been reset." });
     }
 
+    if (!isClient) {
+        return <Card className="w-full max-w-sm aspect-square" />;
+    }
+
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="font-headline flex items-center gap-2">
-                    <Puzzle className="text-primary" />
-                    Daily Puzzle
-                </CardTitle>
-                <CardDescription>{puzzle.description}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex justify-center">
+        <Card className="border-0 shadow-none">
+            <CardContent className="flex justify-center p-0">
                  <div className="w-full max-w-sm">
-                    <Chessboard
+                    <ReactChessboard
                         position={fen}
                         onPieceDrop={onPieceDrop}
                          customBoardStyle={{
@@ -96,7 +104,7 @@ export function DailyPuzzle() {
                     />
                 </div>
             </CardContent>
-            <CardFooter className="gap-2">
+            <CardFooter className="gap-2 pt-6 px-0">
                 <Button onClick={resetPuzzle}>Reset Puzzle</Button>
             </CardFooter>
         </Card>

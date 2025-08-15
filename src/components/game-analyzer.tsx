@@ -77,19 +77,13 @@ export function GameAnalyzer() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-headline flex items-center gap-2">
-          <BookOpen className="text-primary"/>
-          AI Game Analyzer
-        </CardTitle>
-        <CardDescription>
+    <Card className="border-0 shadow-none">
+      <CardDescription>
           Paste your game's PGN to get personalized feedback and strategic advice from our AI tutor.
-        </CardDescription>
-      </CardHeader>
+      </CardDescription>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 p-0 pt-6">
             <FormField
               control={form.control}
               name="pgn"
@@ -108,7 +102,7 @@ export function GameAnalyzer() {
               )}
             />
           </CardContent>
-          <CardFooter className="flex-col items-start gap-4">
+          <CardFooter className="flex-col items-start gap-4 px-0 pt-6">
             <Button type="submit" disabled={isLoading}>
               {isLoading ? (
                 <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
