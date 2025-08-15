@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { Chessboard } from "@/components/chessboard";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -82,19 +82,22 @@ export default function PlayPage() {
     return minutes * 60;
   }
 
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
+   useEffect(() => {
+    let timer: NodeJS.Timeout | undefined;
     if (isGameStarted && timeControl !== 'untimed' && !gameOver) {
-      timer = setInterval(() => {
-        if (turn === 'w') {
-          setWhiteTime(prev => Math.max(0, prev - 1));
-        } else {
-          setBlackTime(prev => Math.max(0, prev - 1));
-        }
-      }, 1000);
+        timer = setInterval(() => {
+            if (turn === 'w') {
+                setWhiteTime((prev) => (prev > 0 ? prev - 1 : 0));
+            } else {
+                setBlackTime((prev) => (prev > 0 ? prev - 1 : 0));
+            }
+        }, 1000);
     }
-    return () => clearInterval(timer);
-  }, [isGameStarted, timeControl, turn, gameOver]);
+    return () => {
+        if (timer) clearInterval(timer);
+    };
+}, [isGameStarted, turn, gameOver, timeControl]);
+
 
   const formatTime = (seconds: number) => {
     if (seconds === Infinity) return "∞";
@@ -124,11 +127,17 @@ export default function PlayPage() {
     setIsGameStarted(true);
     setGameOver(false);
     setGameOverMessage("");
+    setTurn('w');
   }
   
-  const handleGameOver = (result: string) => {
+  const handleGameOver = useCallback((result: string) => {
     setGameOver(true);
     setGameOverMessage(result);
+  }, []);
+
+  const handleNewGame = () => {
+    setIsGameStarted(false);
+    setGameOver(false);
   }
 
   const whitePlayer = { name: assignedColor === 'w' ? "You" : opponentName, rating: assignedColor === 'w' ? 1580 : 1520, avatarUrl: assignedColor === 'w' ? "https://placehold.co/100x100.png" : opponentAvatar };
@@ -209,12 +218,14 @@ export default function PlayPage() {
             </Card>
            ) : (
             <Chessboard
+                key={isGameStarted ? 'game-in-progress' : 'new-game'}
                 gameMode={gameMode}
                 onGameOver={handleGameOver}
                 onTurnChange={setTurn}
                 playerColor={assignedColor}
                 boardOrientation={boardOrientation}
                 computerDifficulty={computerDifficulty[0]}
+                timeControl={timeControl}
             />
            )}
         </div>
@@ -275,8 +286,8 @@ export default function PlayPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button onClick={() => setIsGameStarted(false)}>New Game</Button>
-            <AlertDialogAction>Review Game</AlertDialogAction>
+            <Button onClick={handleNewGame}>New Game</Button>
+            <AlertDialogAction onClick={handleNewGame}>Review Game</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

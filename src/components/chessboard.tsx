@@ -15,9 +15,10 @@ type ChessboardProps = {
     onGameOver: (result: string) => void;
     onTurnChange: (turn: 'w' | 'b') => void;
     computerDifficulty: number;
+    timeControl: "untimed" | "5+0" | "15+5";
 }
 
-export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver, onTurnChange, computerDifficulty }: ChessboardProps) {
+export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver, onTurnChange, computerDifficulty, timeControl }: ChessboardProps) {
     const { toast } = useToast();
     const game = useMemo(() => new Chess(), []);
     const [fen, setFen] = useState(game.fen());
@@ -45,16 +46,12 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             } else if (game.isThreefoldRepetition()) {
                 resultText = "Draw by threefold repetition!";
             }
-            toast({
-                title: "Game Over",
-                description: resultText,
-            });
             onGameOver(resultText);
         }
-    }, [game, toast, onGameOver]);
+    }, [game, onGameOver]);
 
     const makeComputerMove = useCallback(async () => {
-        if (game.isGameOver() || game.isDraw() || game.turn() === playerColor) {
+        if (game.isGameOver() || game.turn() === playerColor) {
             return;
         }
 
@@ -97,21 +94,26 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             if (result) {
                 setFen(game.fen());
                 onTurnChange(game.turn());
-                checkGameOver();
-                 if (gameMode === 'computer') {
-                    setTimeout(makeComputerMove, 500);
-                }
+                // Wrapped in useEffect, this will now be called after the state update
                 return true;
             }
         } catch (e) {
             // illegal move
         }
         return false;
-    }, [game, checkGameOver, onTurnChange, gameMode, makeComputerMove]);
+    }, [game, onTurnChange]);
+
+    useEffect(() => {
+        checkGameOver();
+        if (gameMode === 'computer' && game.turn() !== playerColor && !game.isGameOver()) {
+            // Use a timeout to make the computer's move feel more natural
+            setTimeout(makeComputerMove, 500);
+        }
+    }, [fen, gameMode, playerColor, makeComputerMove, checkGameOver]);
 
 
     function onSquareClick(square: Square) {
-        if (!isPlayerTurn()) return;
+        if (!isPlayerTurn() || game.isGameOver()) return;
 
         function getNewOptionSquares(square: Square) {
             const newSquares: Record<string, any> = {};
@@ -153,10 +155,11 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
                  setMoveFrom('');
                  setOptionSquares({});
              }
+        } else {
+             // If move was successful, clear selections
+            setMoveFrom('');
+            setOptionSquares({});
         }
-
-        setMoveFrom('');
-        setOptionSquares({});
     }
 
     // This is to avoid hydration errors with react-chessboard
