@@ -12,7 +12,7 @@ type ChessboardProps = {
     gameMode: "human" | "computer";
     playerColor: 'w' | 'b';
     boardOrientation: 'white' | 'black';
-    onGameOver: (result: string, pgn: string) => void;
+    onGameOver: (result: string, pgn: string, winner: 'w' | 'b' | 'd') => void;
     onTurnChange: (turn: 'w' | 'b') => void;
     computerDifficulty: number;
     timeControl: "untimed" | "5+0" | "15+5";
@@ -30,15 +30,17 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         setIsClient(true);
     }, []);
 
-    const isPlayerTurn = () => {
+    const isPlayerTurn = useCallback(() => {
         return game.turn() === playerColor;
-    }
+    }, [game, playerColor]);
     
     const checkGameOver = useCallback(() => {
         if (game.isGameOver()) {
             let resultText = "Game over";
+            let winner: 'w' | 'b' | 'd' = 'd';
             if (game.isCheckmate()) {
-                resultText = `Checkmate! ${game.turn() === 'w' ? 'Black' : 'White'} wins.`;
+                winner = game.turn() === 'w' ? 'b' : 'w';
+                resultText = `Checkmate! ${winner === 'w' ? 'White' : 'Black'} wins.`;
             } else if (game.isDraw()) {
                 resultText = "Draw!";
             } else if (game.isStalemate()) {
@@ -46,12 +48,12 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             } else if (game.isThreefoldRepetition()) {
                 resultText = "Draw by threefold repetition!";
             }
-            onGameOver(resultText, game.pgn());
+            onGameOver(resultText, game.pgn(), winner);
         }
     }, [game, onGameOver]);
 
     const makeComputerMove = useCallback(async () => {
-        if (game.isGameOver() || game.turn() === playerColor) {
+        if (game.isGameOver() || isPlayerTurn()) {
             return;
         }
 
@@ -87,7 +89,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             checkGameOver();
         }
 
-    }, [game, playerColor, computerDifficulty, checkGameOver, onTurnChange]);
+    }, [game, isPlayerTurn, computerDifficulty, checkGameOver, onTurnChange]);
 
 
     const makeMove = useCallback((move: string | { from: string; to: string; promotion?: string }) => {
@@ -189,4 +191,3 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
         </Card>
     );
 }
-    

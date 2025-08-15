@@ -1,9 +1,25 @@
+
+'use client';
+import { useState, useEffect } from 'react';
 import { DashboardHeader } from "@/components/dashboard-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { OpponentSuggester } from "@/components/opponent-suggester";
-import { Trophy, Swords, Star, BarChart } from "lucide-react";
+import { Trophy, Swords, Star, BarChart, Bot, User } from "lucide-react";
+import type { Player } from '@/lib/types';
+
 
 export default function DashboardPage() {
+    const [user, setUser] = useState<Player | null>(null);
+
+    useEffect(() => {
+        const storedProfile = localStorage.getItem('userProfile');
+        if (storedProfile) {
+            setUser(JSON.parse(storedProfile));
+        }
+    }, []);
+
+    const gamesPlayed = user ? user.wins + user.losses + user.draws : 0;
+
   return (
     <>
       <DashboardHeader title="Dashboard" />
@@ -11,12 +27,22 @@ export default function DashboardPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">ELO Rating</CardTitle>
+              <CardTitle className="text-sm font-medium flex items-center gap-1"><User /> PvP Rating</CardTitle>
               <BarChart className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">400</div>
-              <p className="text-xs text-muted-foreground">Just getting started</p>
+              <div className="text-2xl font-bold">{user?.ratingPvP || 400}</div>
+              <p className="text-xs text-muted-foreground">Player vs Player</p>
+            </CardContent>
+          </Card>
+           <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium flex items-center gap-1"><Bot /> PvC Rating</CardTitle>
+              <BarChart className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{user?.ratingPvC || 400}</div>
+              <p className="text-xs text-muted-foreground">Player vs Computer</p>
             </CardContent>
           </Card>
           <Card>
@@ -25,8 +51,8 @@ export default function DashboardPage() {
               <Trophy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">0</div>
-              <p className="text-xs text-muted-foreground">Play a game to win!</p>
+              <div className="text-2xl font-bold">{user?.wins || 0}</div>
+               <p className="text-xs text-muted-foreground">Total games won</p>
             </CardContent>
           </Card>
           <Card>
@@ -35,18 +61,8 @@ export default function DashboardPage() {
               <Swords className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">0</div>
-              <p className="text-xs text-muted-foreground">No games played yet</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Win Streak</CardTitle>
-              <Star className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">0</div>
-              <p className="text-xs text-muted-foreground">No current streak</p>
+              <div className="text-2xl font-bold">{gamesPlayed}</div>
+               <p className="text-xs text-muted-foreground">Across all modes</p>
             </CardContent>
           </Card>
         </div>

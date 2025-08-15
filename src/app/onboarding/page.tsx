@@ -55,13 +55,18 @@ export default function OnboardingPage() {
       // Save user data to localStorage
       const userProfile = {
         ...data,
-        rating: 400,
+        ratingPvP: 400,
+        ratingPvC: 400,
         wins: 0,
         losses: 0,
         draws: 0,
         avatarUrl: 'https://placehold.co/100x100.png',
       }
       localStorage.setItem('userProfile', JSON.stringify(userProfile));
+
+      // Initialize empty game history
+      localStorage.setItem('userGames', JSON.stringify([]));
+
 
       toast({
         title: 'Profile Complete!',

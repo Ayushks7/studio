@@ -20,14 +20,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { BarChart, Star, Camera } from 'lucide-react';
+import { BarChart, Star, Camera, Bot, User as UserIcon } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { useToast } from '@/hooks/use-toast';
+import type { Player, Game } from '@/lib/types';
+import { format } from 'date-fns';
 
-const defaultUser = {
+const defaultUser: Player = {
+    id: 'user',
     name: 'New Player',
     avatarUrl: 'https://placehold.co/100x100.png',
-    rating: 400,
+    ratingPvC: 400,
+    ratingPvP: 400,
     wins: 0,
     losses: 0,
     draws: 0,
@@ -36,8 +40,8 @@ const defaultUser = {
 };
 
 export default function ProfilePage() {
-    const [user, setUser] = useState(defaultUser);
-    const userGames: any[] = [];
+    const [user, setUser] = useState<Player>(defaultUser);
+    const [userGames, setUserGames] = useState<Game[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
 
@@ -45,8 +49,11 @@ export default function ProfilePage() {
     useEffect(() => {
         const storedProfile = localStorage.getItem('userProfile');
         if (storedProfile) {
-            const profileData = JSON.parse(storedProfile);
-            setUser(profileData);
+            setUser(JSON.parse(storedProfile));
+        }
+        const storedGames = localStorage.getItem('userGames');
+        if (storedGames) {
+            setUserGames(JSON.parse(storedGames));
         }
     }, []);
 
@@ -78,6 +85,17 @@ export default function ProfilePage() {
             reader.readAsDataURL(file);
         }
     };
+
+    const getResultText = (game: Game) => {
+        const isWhite = game.whitePlayer.id === user.id;
+        if (game.result === '1-0') return isWhite ? 'Win' : 'Loss';
+        if (game.result === '0-1') return isWhite ? 'Loss' : 'Win';
+        return 'Draw';
+    }
+
+    const getOpponent = (game: Game) => {
+        return game.whitePlayer.id === user.id ? game.blackPlayer : game.whitePlayer;
+    }
 
   return (
     <>
@@ -115,9 +133,13 @@ export default function ProfilePage() {
                     <CardTitle className="font-headline flex items-center gap-2"><BarChart className="h-5 w-5"/> Stats</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                     <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground flex items-center gap-1"><UserIcon className="h-4 w-4"/> PvP Rating</span>
+                        <span className="font-bold text-lg">{user.ratingPvP}</span>
+                    </div>
                     <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">ELO Rating</span>
-                        <span className="font-bold text-lg">{user.rating}</span>
+                        <span className="text-muted-foreground flex items-center gap-1"><Bot className="h-4 w-4"/> PvC Rating</span>
+                        <span className="font-bold text-lg">{user.ratingPvC}</span>
                     </div>
                      <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Wins</span>
@@ -146,7 +168,7 @@ export default function ProfilePage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="font-headline">Match History</CardTitle>
-                    <CardDescription>You haven't played any games yet.</CardDescription>
+                     {userGames.length === 0 && <CardDescription>You haven't played any games yet.</CardDescription>}
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -154,7 +176,7 @@ export default function ProfilePage() {
                             <TableRow>
                                 <TableHead>Opponent</TableHead>
                                 <TableHead>Result</TableHead>
-                                <TableHead>Opening</TableHead>
+                                <TableHead>Type</TableHead>
                                 <TableHead>Date</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -166,7 +188,14 @@ export default function ProfilePage() {
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                              <></>
+                                userGames.map(game => (
+                                    <TableRow key={game.id}>
+                                        <TableCell>{getOpponent(game).name}</TableCell>
+                                        <TableCell>{getResultText(game)}</TableCell>
+                                        <TableCell className="capitalize">{game.type}</TableCell>
+                                        <TableCell>{format(new Date(game.date), 'dd MMM yyyy')}</TableCell>
+                                    </TableRow>
+                                ))
                             )}
                         </TableBody>
                     </Table>

@@ -37,6 +37,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { GameAnalyzer } from "@/components/game-analyzer";
+import type { Game, Player } from "@/lib/types";
 
 
 function PlayerInfo({ name, rating, avatarUrl, isTurn, timer }: { name: string; rating: number; avatarUrl: string; isTurn?: boolean; timer?: string }) {
@@ -68,6 +69,7 @@ type PlayerColor = "white" | "black" | "random";
 type BoardOrientation = "white" | "black";
 
 export default function PlayPage() {
+  const [user, setUser] = useState<Player | null>(null);
   const [gameMode, setGameMode] = useState<GameMode>("computer");
   const [timeControl, setTimeControl] = useState<TimeControlType>("untimed");
   const [playerColor, setPlayerColor] = useState<PlayerColor>("random");
@@ -82,6 +84,13 @@ export default function PlayPage() {
   const [gameOverMessage, setGameOverMessage] = useState("");
   const [gamePgn, setGamePgn] = useState("");
   const [showAnalysis, setShowAnalysis] = useState(false);
+
+  useEffect(() => {
+    const storedProfile = localStorage.getItem('userProfile');
+    if (storedProfile) {
+        setUser(JSON.parse(storedProfile));
+    }
+  }, []);
 
 
   const opponentName = gameMode === 'human' ? "Opponent" : "Computer";
@@ -137,15 +146,49 @@ export default function PlayPage() {
     setBlackTime(startTime);
     setIsGameStarted(true);
     setGameOver(false);
+    setShowAnalysis(false);
     setGameOverMessage("");
     setTurn('w');
   }
   
-  const handleGameOver = useCallback((result: string, pgn: string) => {
+  const handleGameOver = useCallback((result: string, pgn: string, winner: 'w' | 'b' | 'd') => {
     setGameOver(true);
     setGameOverMessage(result);
     setGamePgn(pgn);
-  }, []);
+
+    if (user) {
+        let updatedUser = { ...user };
+        const ratingType = gameMode === 'computer' ? 'ratingPvC' : 'ratingPvP';
+        
+        // Simplified ELO update
+        const eloChange = 16;
+        if (winner === assignedColor) {
+            updatedUser.wins += 1;
+            updatedUser[ratingType] += eloChange;
+        } else if (winner === 'd') {
+            updatedUser.draws += 1;
+        } else {
+            updatedUser.losses += 1;
+            updatedUser[ratingType] -= eloChange;
+        }
+
+        setUser(updatedUser);
+        localStorage.setItem('userProfile', JSON.stringify(updatedUser));
+        
+        const newGame: Game = {
+            id: new Date().toISOString(),
+            whitePlayer: { id: 'user', name: user.name, ratingPvC: user.ratingPvC, ratingPvP: user.ratingPvP },
+            blackPlayer: { id: opponentName.toLowerCase(), name: opponentName, ratingPvC: computerDifficulty[0], ratingPvP: 1500 },
+            result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2',
+            type: gameMode,
+            date: new Date().toISOString(),
+            pgn: pgn
+        };
+
+        const existingGames = JSON.parse(localStorage.getItem('userGames') || '[]');
+        localStorage.setItem('userGames', JSON.stringify([newGame, ...existingGames]));
+    }
+  }, [user, gameMode, assignedColor, computerDifficulty, opponentName]);
 
   const handleNewGame = () => {
     setIsGameStarted(false);
@@ -159,8 +202,11 @@ export default function PlayPage() {
       setShowAnalysis(true);
   }
 
-  const whitePlayer = { name: assignedColor === 'w' ? "You" : opponentName, rating: assignedColor === 'w' ? 1580 : computerDifficulty[0], avatarUrl: assignedColor === 'w' ? "https://placehold.co/100x100.png" : opponentAvatar };
-  const blackPlayer = { name: assignedColor === 'b' ? "You" : opponentName, rating: assignedColor === 'b' ? 1580 : computerDifficulty[0], avatarUrl: assignedColor === 'b' ? "https://placehold.co/100x100.png" : opponentAvatar };
+  const userRating = gameMode === 'computer' ? user?.ratingPvC : user?.ratingPvP;
+  const opponentRating = gameMode === 'computer' ? computerDifficulty[0] : 1500; // Placeholder for human opponent
+
+  const whitePlayer = { name: assignedColor === 'w' ? (user?.name || "You") : opponentName, rating: assignedColor === 'w' ? userRating : opponentRating, avatarUrl: assignedColor === 'w' ? (user?.avatarUrl || "https://placehold.co/100x100.png") : opponentAvatar };
+  const blackPlayer = { name: assignedColor === 'b' ? (user?.name || "You") : opponentName, rating: assignedColor === 'b' ? userRating : opponentRating, avatarUrl: assignedColor === 'b' ? (user?.avatarUrl || "https://placehold.co/100x100.png") : opponentAvatar };
 
 
   return (
@@ -264,9 +310,9 @@ export default function PlayPage() {
         <div className="flex flex-col gap-6">
             <Card>
                 <CardContent className="p-4 space-y-4">
-                    <PlayerInfo name={`${blackPlayer.name} (Black)`} rating={blackPlayer.rating} avatarUrl={blackPlayer.avatarUrl} isTurn={turn === 'b'} timer={isGameStarted ? formatTime(blackTime) : undefined} />
+                    <PlayerInfo name={`${blackPlayer.name} (Black)`} rating={blackPlayer.rating || 0} avatarUrl={blackPlayer.avatarUrl} isTurn={turn === 'b'} timer={isGameStarted ? formatTime(blackTime) : undefined} />
                     <Separator />
-                    <PlayerInfo name={`${whitePlayer.name} (White)`} rating={whitePlayer.rating} avatarUrl={whitePlayer.avatarUrl} isTurn={turn === 'w'} timer={isGameStarted ? formatTime(whiteTime) : undefined} />
+                    <PlayerInfo name={`${whitePlayer.name} (White)`} rating={whitePlayer.rating || 0} avatarUrl={whitePlayer.avatarUrl} isTurn={turn === 'w'} timer={isGameStarted ? formatTime(whiteTime) : undefined} />
                 </CardContent>
             </Card>
 
