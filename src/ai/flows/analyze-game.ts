@@ -18,8 +18,17 @@ const AnalyzeGameInputSchema = z.object({
 });
 export type AnalyzeGameInput = z.infer<typeof AnalyzeGameInputSchema>;
 
+const MoveAnalysisSchema = z.object({
+  moveNumber: z.number().describe("The move number in the game."),
+  move: z.string().describe("The move made in Standard Algebraic Notation (e.g., 'e4', 'Nf3')."),
+  evaluation: z.string().describe("A brief evaluation of the move (e.g., 'Excellent', 'Good', 'Inaccuracy', 'Mistake', 'Blunder')."),
+  commentary: z.string().describe("A detailed explanation of why the move was good or bad, and what the strategic implications were."),
+  bestAlternative: z.string().optional().describe("The suggested best alternative move in SAN, if the original move was suboptimal."),
+});
+
 const AnalyzeGameOutputSchema = z.object({
-  analysis: z.string().describe('A detailed, move-by-move analysis of the chess game. For each key move, provide an evaluation, identify any mistakes (blunders, inaccuracies), and suggest better alternatives. Conclude with a summary of the user\'s performance, highlighting strengths, weaknesses, and areas for improvement.'),
+  summary: z.string().describe("A high-level summary of the user's performance, covering strengths, weaknesses, and key moments in the game."),
+  moveAnalysis: z.array(MoveAnalysisSchema).describe("A detailed, move-by-move analysis of the most significant moves in the game."),
 });
 export type AnalyzeGameOutput = z.infer<typeof AnalyzeGameOutputSchema>;
 
@@ -33,7 +42,12 @@ const analyzeGamePrompt = ai.definePrompt({
   output: {schema: AnalyzeGameOutputSchema},
   prompt: `You are an expert chess grandmaster and tutor. Your task is to provide a comprehensive analysis of a chess game from the perspective of the user (identified by their userId).
 
-Analyze the following chess game provided in PGN format. Provide a detailed, move-by-move report. For each significant move, offer an evaluation, judge whether it was a good move or a mistake (blunder, inaccuracy), and suggest concrete alternative moves with explanations.
+Analyze the following chess game provided in PGN format. Identify the 5-7 most significant moves made by the user. For each of these key moves, you must provide:
+1. The move number.
+2. The move in SAN.
+3. An evaluation (Excellent, Good, Inaccuracy, Mistake, Blunder).
+4. Detailed commentary on the move's impact.
+5. The best alternative move if the user's move was not optimal.
 
 After the move-by-move analysis, provide a final summary report. This report should cover the user's overall performance, including their strengths, weaknesses (e.g., opening, mid-game, endgame), and actionable advice for improvement.
 

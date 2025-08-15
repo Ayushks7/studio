@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { BookOpen, Sparkles, Bot } from "lucide-react";
+import { Bot, Sparkles, MoveRight, Lightbulb, CheckCircle, XCircle } from "lucide-react";
 import { Icons } from "./icons";
-
+import { Badge } from "./ui/badge";
 
 const analyzeGameSchema = z.object({
   pgn: z.string().min(10, "Please enter a valid PGN."),
@@ -21,8 +21,17 @@ const analyzeGameSchema = z.object({
 
 type AnalyzeGameForm = z.infer<typeof analyzeGameSchema>;
 
+type MoveAnalysis = {
+  moveNumber: number;
+  move: string;
+  evaluation: string;
+  commentary: string;
+  bestAlternative?: string;
+}
+
 type Analysis = {
-    analysis: string;
+    summary: string;
+    moveAnalysis: MoveAnalysis[];
 }
 
 const examplePgn = `[Event "Live Chess"]
@@ -46,7 +55,22 @@ Rd8 15. c3 Nf6 16. Qd3 Rfe8 17. h3 h6 18. Rfe1 Bf8 19. Bf1 Ne5 20. Qe3 Ng6
 Nxe8 27. Rxe8 Qxe8 28. f3 Qe3+ 29. Kh1 Qxc3 30. Bc4 b5 31. Bd5 Qe1+ 32. Bg1
 Bd6 33. f4 Bxf4 34. g4 Qg3 35. Bg2 Be3 36. Bh2 Qe1+ 37. Bg1 Qxg1# 1-0`
 
-export function GameAnalyzer() {
+function getEvaluationVariant(evaluation: string): "default" | "secondary" | "destructive" | "outline" {
+    switch (evaluation.toLowerCase()) {
+        case 'excellent':
+        case 'good':
+            return 'default';
+        case 'inaccuracy':
+            return 'secondary';
+        case 'mistake':
+        case 'blunder':
+            return 'destructive';
+        default:
+            return 'outline';
+    }
+}
+
+export function GameAnalyzer({ defaultPgn, onNewGame }: { defaultPgn?: string; onNewGame?: () => void }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -54,7 +78,7 @@ export function GameAnalyzer() {
   const form = useForm<AnalyzeGameForm>({
     resolver: zodResolver(analyzeGameSchema),
     defaultValues: {
-      pgn: "",
+      pgn: defaultPgn || "",
     },
   });
 
@@ -78,50 +102,86 @@ export function GameAnalyzer() {
 
   return (
     <Card className="border-0 shadow-none">
-      <CardDescription>
+       {!defaultPgn && <CardDescription>
           Paste your game's PGN to get personalized feedback and strategic advice from our AI tutor.
-      </CardDescription>
+      </CardDescription>}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="space-y-4 p-0 pt-6">
-            <FormField
-              control={form.control}
-              name="pgn"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Game PGN</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder={examplePgn}
-                      className="min-h-[200px] font-code text-xs"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
+           { !defaultPgn && (
+             <CardContent className="space-y-4 p-0 pt-6">
+                <FormField
+                control={form.control}
+                name="pgn"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Game PGN</FormLabel>
+                    <FormControl>
+                        <Textarea
+                        placeholder={examplePgn}
+                        className="min-h-[200px] font-code text-xs"
+                        {...field}
+                        />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </CardContent>
+           )}
           <CardFooter className="flex-col items-start gap-4 px-0 pt-6">
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? (
-                <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="mr-2 h-4 w-4" />
-              )}
-              Analyze Game
-            </Button>
+            <div className="flex gap-2">
+                <Button type="submit" disabled={isLoading}>
+                {isLoading ? (
+                    <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                Analyze Game
+                </Button>
+                {onNewGame && <Button variant="outline" onClick={onNewGame}>Play New Game</Button>}
+            </div>
+            {isLoading && (
+                 <div className="w-full text-center p-8">
+                    <Icons.spinner className="mx-auto h-8 w-8 animate-spin text-primary" />
+                    <p className="mt-4 text-muted-foreground">Our AI Grandmaster is analyzing your game...</p>
+                 </div>
+            )}
             {analysis && (
-              <Card className="w-full bg-secondary">
-                <CardHeader>
-                  <CardTitle className="text-lg font-headline flex items-center gap-2">
-                    <Bot /> AI Analysis
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="prose prose-sm dark:prose-invert max-w-none">
-                  <p>{analysis.analysis}</p>
-                </CardContent>
-              </Card>
+              <div className="w-full space-y-6">
+                <Card className="w-full bg-secondary">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-headline flex items-center gap-2">
+                      <Bot /> AI Summary
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="prose prose-sm dark:prose-invert max-w-none">
+                    <p>{analysis.summary}</p>
+                  </CardContent>
+                </Card>
+                 <h3 className="text-xl font-headline">Key Move Analysis</h3>
+                 <div className="space-y-4">
+                    {analysis.moveAnalysis.map((move, index) => (
+                        <Card key={index}>
+                            <CardHeader>
+                                <CardTitle className="text-lg flex items-center justify-between">
+                                    <span>Move {move.moveNumber}: <span className="font-mono bg-muted px-2 py-1 rounded">{move.move}</span></span>
+                                    <Badge variant={getEvaluationVariant(move.evaluation)}>{move.evaluation}</Badge>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                               <p>{move.commentary}</p>
+                               {move.bestAlternative && (
+                                 <div className="bg-background/50 p-3 rounded-md border border-dashed">
+                                    <h4 className="font-semibold flex items-center gap-2 mb-2"><Lightbulb className="h-5 w-5 text-yellow-400" /> Better Move Suggested</h4>
+                                    <p><span className="font-mono bg-muted px-2 py-1 rounded">{move.bestAlternative}</span> was a stronger alternative.</p>
+                                 </div>
+                               )}
+                            </CardContent>
+                        </Card>
+                    ))}
+                 </div>
+
+              </div>
             )}
           </CardFooter>
         </form>

@@ -12,7 +12,7 @@ type ChessboardProps = {
     gameMode: "human" | "computer";
     playerColor: 'w' | 'b';
     boardOrientation: 'white' | 'black';
-    onGameOver: (result: string) => void;
+    onGameOver: (result: string, pgn: string) => void;
     onTurnChange: (turn: 'w' | 'b') => void;
     computerDifficulty: number;
     timeControl: "untimed" | "5+0" | "15+5";
@@ -46,7 +46,7 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
             } else if (game.isThreefoldRepetition()) {
                 resultText = "Draw by threefold repetition!";
             }
-            onGameOver(resultText);
+            onGameOver(resultText, game.pgn());
         }
     }, [game, onGameOver]);
 
@@ -80,10 +80,12 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
              move = possibleMoves[randomIndex];
         }
 
-        game.move(move);
-        setFen(game.fen());
-        onTurnChange(game.turn());
-        checkGameOver();
+        const moveResult = game.move(move);
+        if (moveResult) {
+            setFen(game.fen());
+            onTurnChange(game.turn());
+            checkGameOver();
+        }
 
     }, [game, playerColor, computerDifficulty, checkGameOver, onTurnChange]);
 
@@ -105,11 +107,11 @@ export function Chessboard({ gameMode, playerColor, boardOrientation, onGameOver
 
     useEffect(() => {
         checkGameOver();
-        if (gameMode === 'computer' && game.turn() !== playerColor && !game.isGameOver()) {
+        if (gameMode === 'computer' && !isPlayerTurn() && !game.isGameOver()) {
             // Use a timeout to make the computer's move feel more natural
             setTimeout(makeComputerMove, 500);
         }
-    }, [fen, gameMode, playerColor, makeComputerMove, checkGameOver]);
+    }, [fen, gameMode, playerColor, makeComputerMove, checkGameOver, game, isPlayerTurn]);
 
 
     function onSquareClick(square: Square) {

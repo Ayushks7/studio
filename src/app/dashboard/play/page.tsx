@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, Users, Bot, Clock, AlertTriangle, Shuffle } from "lucide-react";
+import { Send, Users, Bot, Clock, AlertTriangle, Shuffle, BrainCircuit } from "lucide-react";
 import {
     Select,
     SelectContent,
@@ -27,8 +27,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription
+} from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
+import { GameAnalyzer } from "@/components/game-analyzer";
+
 
 function PlayerInfo({ name, rating, avatarUrl, isTurn, timer }: { name: string; rating: number; avatarUrl: string; isTurn?: boolean; timer?: string }) {
     return (
@@ -71,6 +80,8 @@ export default function PlayPage() {
   const [turn, setTurn] = useState<'w' | 'b'>('w');
   const [gameOver, setGameOver] = useState(false);
   const [gameOverMessage, setGameOverMessage] = useState("");
+  const [gamePgn, setGamePgn] = useState("");
+  const [showAnalysis, setShowAnalysis] = useState(false);
 
 
   const opponentName = gameMode === 'human' ? "Opponent" : "Computer";
@@ -130,23 +141,44 @@ export default function PlayPage() {
     setTurn('w');
   }
   
-  const handleGameOver = useCallback((result: string) => {
+  const handleGameOver = useCallback((result: string, pgn: string) => {
     setGameOver(true);
     setGameOverMessage(result);
+    setGamePgn(pgn);
   }, []);
 
   const handleNewGame = () => {
     setIsGameStarted(false);
     setGameOver(false);
+    setShowAnalysis(false);
+    setGamePgn("");
   }
 
-  const whitePlayer = { name: assignedColor === 'w' ? "You" : opponentName, rating: assignedColor === 'w' ? 1580 : 1520, avatarUrl: assignedColor === 'w' ? "https://placehold.co/100x100.png" : opponentAvatar };
-  const blackPlayer = { name: assignedColor === 'b' ? "You" : opponentName, rating: assignedColor === 'b' ? 1580 : 1520, avatarUrl: assignedColor === 'b' ? "https://placehold.co/100x100.png" : opponentAvatar };
+  const handleReviewGame = () => {
+      setGameOver(false);
+      setShowAnalysis(true);
+  }
+
+  const whitePlayer = { name: assignedColor === 'w' ? "You" : opponentName, rating: assignedColor === 'w' ? 1580 : computerDifficulty[0], avatarUrl: assignedColor === 'w' ? "https://placehold.co/100x100.png" : opponentAvatar };
+  const blackPlayer = { name: assignedColor === 'b' ? "You" : opponentName, rating: assignedColor === 'b' ? 1580 : computerDifficulty[0], avatarUrl: assignedColor === 'b' ? "https://placehold.co/100x100.png" : opponentAvatar };
 
 
   return (
     <div className="flex flex-col h-screen">
       <DashboardHeader title="Live Game" />
+       {showAnalysis ? (
+           <main className="flex-1 p-4 md:p-6 lg:p-8">
+               <Card>
+                   <CardHeader>
+                       <CardTitle className="font-headline text-2xl flex items-center gap-2"><BrainCircuit /> Game Analysis</CardTitle>
+                       <CardDescription>Our AI Grandmaster has analyzed your game. Here's the breakdown.</CardDescription>
+                   </CardHeader>
+                   <CardContent>
+                       <GameAnalyzer defaultPgn={gamePgn} onNewGame={handleNewGame}/>
+                   </CardContent>
+               </Card>
+           </main>
+        ) : (
       <main className="flex-1 grid md:grid-cols-3 gap-6 p-4 md:p-6">
         <div className="md:col-span-2 flex flex-col items-center justify-center gap-4">
            {!isGameStarted ? (
@@ -196,7 +228,7 @@ export default function PlayPage() {
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <Label>Computer Difficulty (ELO)</Label>
+                            <Label>Computer Difficulty (ELO: {computerDifficulty[0]})</Label>
                             <Slider
                                 min={400}
                                 max={2000}
@@ -277,6 +309,7 @@ export default function PlayPage() {
             </Card>
         </div>
       </main>
+        )}
       <AlertDialog open={gameOver}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -286,8 +319,8 @@ export default function PlayPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button onClick={handleNewGame}>New Game</Button>
-            <AlertDialogAction onClick={handleNewGame}>Review Game</AlertDialogAction>
+            <Button variant="outline" onClick={handleNewGame}>New Game</Button>
+            <AlertDialogAction onClick={handleReviewGame}>Review Game</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
