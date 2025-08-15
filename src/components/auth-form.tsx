@@ -22,43 +22,61 @@ import { useToast } from "@/hooks/use-toast";
 import { Icons } from "./icons";
 import { useRouter } from "next/navigation";
 
-const authSchema = z.object({
+const signInSchema = z.object({
   rollno: z.string().regex(/^1601\d{8}$/, "Please enter a valid 12-digit roll number starting with 1601."),
   password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
-type AuthFormData = z.infer<typeof authSchema>;
+const signUpSchema = z.object({
+    rollno: z.string().regex(/^1601\d{8}$/, "Please enter a valid 12-digit roll number starting with 1601."),
+    password: z.string().min(8, "Password must be at least 8 characters."),
+    confirmPassword: z.string().min(8, "Password must be at least 8 characters.")
+}).refine(data => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+});
+
+
+type SignInFormData = z.infer<typeof signInSchema>;
+type SignUpFormData = z.infer<typeof signUpSchema>;
 
 export function AuthForm() {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm<AuthFormData>({
-    resolver: zodResolver(authSchema),
+  
+  const signInForm = useForm<SignInFormData>({
+    resolver: zodResolver(signInSchema),
   });
 
-  const onSignInSubmit = (data: AuthFormData) => {
+  const signUpForm = useForm<SignUpFormData>({
+    resolver: zodResolver(signUpSchema),
+  });
+
+
+  const onSignInSubmit = (data: SignInFormData) => {
     setIsSubmitting(true);
     console.log(data);
+    // This is where you would check if the user exists
+    // For now, we'll simulate a successful login
     toast({
       title: "Welcome Back!",
       description: "You have been successfully logged in.",
     });
-    // Simulate API call
     setTimeout(() => {
         router.push('/dashboard');
         setIsSubmitting(false);
     }, 1000);
   };
 
-  const onSignUpSubmit = (data: AuthFormData) => {
+  const onSignUpSubmit = (data: SignUpFormData) => {
     setIsSubmitting(true);
     console.log(data);
+    // This is where you would create a new user
     toast({
       title: "Account Created!",
       description: "You have been successfully signed up.",
     });
-    // Simulate API call
     setTimeout(() => {
         router.push('/onboarding');
         setIsSubmitting(false);
@@ -80,16 +98,16 @@ export function AuthForm() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSignInSubmit)} className="space-y-4">
+            <form onSubmit={signInForm.handleSubmit(onSignInSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="rollno-in">College Roll No.</Label>
-                <Input id="rollno-in" type="text" placeholder="1601..." {...register("rollno")} />
-                {errors.rollno && <p className="text-destructive text-xs">{errors.rollno.message}</p>}
+                <Input id="rollno-in" type="text" placeholder="1601..." {...signInForm.register("rollno")} />
+                {signInForm.formState.errors.rollno && <p className="text-destructive text-xs">{signInForm.formState.errors.rollno.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password-in">Password</Label>
-                <Input id="password-in" type="password" {...register("password")} />
-                {errors.password && <p className="text-destructive text-xs">{errors.password.message}</p>}
+                <Input id="password-in" type="password" {...signInForm.register("password")} />
+                {signInForm.formState.errors.password && <p className="text-destructive text-xs">{signInForm.formState.errors.password.message}</p>}
               </div>
               <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting && <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />}
@@ -108,16 +126,21 @@ export function AuthForm() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSignUpSubmit)} className="space-y-4">
+            <form onSubmit={signUpForm.handleSubmit(onSignUpSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="rollno-up">College Roll No.</Label>
-                <Input id="rollno-up" type="text" placeholder="1601..." {...register("rollno")} />
-                 {errors.rollno && <p className="text-destructive text-xs">{errors.rollno.message}</p>}
+                <Input id="rollno-up" type="text" placeholder="1601..." {...signUpForm.register("rollno")} />
+                 {signUpForm.formState.errors.rollno && <p className="text-destructive text-xs">{signUpForm.formState.errors.rollno.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password-up">Password</Label>
-                <Input id="password-up" type="password" {...register("password")} />
-                {errors.password && <p className="text-destructive text-xs">{errors.password.message}</p>}
+                <Input id="password-up" type="password" {...signUpForm.register("password")} />
+                {signUpForm.formState.errors.password && <p className="text-destructive text-xs">{signUpForm.formState.errors.password.message}</p>}
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="confirm-password-up">Confirm Password</Label>
+                <Input id="confirm-password-up" type="password" {...signUpForm.register("confirmPassword")} />
+                {signUpForm.formState.errors.confirmPassword && <p className="text-destructive text-xs">{signUpForm.formState.errors.confirmPassword.message}</p>}
               </div>
               <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting && <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />}
