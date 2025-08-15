@@ -68,22 +68,22 @@ export function DailyPuzzle() {
         }
 
         const gameCopy = new Chess(game.fen());
-        const move = gameCopy.move({
+        const moveResult = gameCopy.move({
             from: moveFrom,
             to: square,
             promotion: 'q', // always promote to a queen for simplicity
         });
 
         // illegal move
-        if (move === null) {
+        if (moveResult === null) {
             setMoveFrom('');
             setOptionSquares({});
             return;
         }
         
-        const expectedMove = puzzle.solution[moveIndex];
+        const expectedMoveSan = puzzle.solution[moveIndex];
         
-        if (move.san === expectedMove) {
+        if (moveResult.san === expectedMoveSan) {
             makeMove({ from: moveFrom, to: square, promotion: 'q' });
             const newMoveIndex = moveIndex + 1;
             setMoveIndex(newMoveIndex);
