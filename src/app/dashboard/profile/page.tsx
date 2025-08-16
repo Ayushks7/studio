@@ -51,17 +51,21 @@ export default function ProfilePage() {
 
     useEffect(() => {
         const storedProfile = localStorage.getItem('userProfile');
-        if (storedProfile) {
+        const rollno = localStorage.getItem('currentUserRollno');
+
+        if (storedProfile && rollno) {
             const profile = JSON.parse(storedProfile);
-            const rollno = localStorage.getItem('currentUserRollno');
+            // This is the key fix: ensure the loaded profile's ID matches the currently logged-in user.
             if (profile.id === rollno) {
                 setUser(profile);
             } else {
-                 // Mismatch, clear profile and redirect
+                 // Mismatch, this case indicates a different user's profile is stored.
+                 // Clear it and redirect to onboarding to create a new profile for the current user.
                  localStorage.removeItem('userProfile');
                  router.push('/onboarding');
             }
         } else {
+             // If no profile or no logged-in user, go to onboarding/login.
              router.push('/onboarding');
         }
 
