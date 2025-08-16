@@ -40,8 +40,6 @@ const signUpSchema = z.object({
 type SignInFormData = z.infer<typeof signInSchema>;
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
-// In-memory store for users (for simulation purposes)
-const userStore: SignUpFormData[] = [];
 
 export function AuthForm() {
   const { toast } = useToast();
@@ -60,6 +58,7 @@ export function AuthForm() {
   const onSignInSubmit = (data: SignInFormData) => {
     setIsSubmitting(true);
     
+    const userStore: SignUpFormData[] = JSON.parse(localStorage.getItem('userAccounts') || '[]');
     const userInDb = userStore.find((user) => user.rollno === data.rollno);
 
     if (!userInDb) {
@@ -78,7 +77,12 @@ export function AuthForm() {
             description: "You have been successfully logged in.",
         });
         setTimeout(() => {
-            router.push('/dashboard');
+            const hasProfile = !!localStorage.getItem('userProfile');
+            if (hasProfile) {
+                router.push('/dashboard');
+            } else {
+                router.push('/onboarding');
+            }
             setIsSubmitting(false);
         }, 1000);
     } else {
@@ -93,7 +97,8 @@ export function AuthForm() {
 
   const onSignUpSubmit = (data: SignUpFormData) => {
     setIsSubmitting(true);
-
+    
+    const userStore: SignUpFormData[] = JSON.parse(localStorage.getItem('userAccounts') || '[]');
     const userExists = userStore.find((user) => user.rollno === data.rollno);
 
     if (userExists) {
@@ -105,8 +110,10 @@ export function AuthForm() {
         setIsSubmitting(false);
         return;
     }
-
+    
     userStore.push(data);
+    localStorage.setItem('userAccounts', JSON.stringify(userStore));
+
     toast({
       title: "Account Created!",
       description: "You have been successfully signed up.",
