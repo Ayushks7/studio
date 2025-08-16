@@ -76,11 +76,18 @@ export function AuthForm() {
             title: "Welcome Back!",
             description: "You have been successfully logged in.",
         });
+        // This is key: store the current user's roll number to link profile
+        localStorage.setItem('currentUserRollno', data.rollno);
+        
         setTimeout(() => {
             const hasProfile = !!localStorage.getItem('userProfile');
-            if (hasProfile) {
+            const userProfile = JSON.parse(localStorage.getItem('userProfile') || '{}');
+
+            // Check if profile exists AND belongs to this user
+            if (hasProfile && userProfile.id === data.rollno) {
                 router.push('/dashboard');
             } else {
+                // If no profile, or profile for another user, go to onboarding
                 router.push('/onboarding');
             }
             setIsSubmitting(false);
@@ -113,6 +120,8 @@ export function AuthForm() {
     
     userStore.push(data);
     localStorage.setItem('userAccounts', JSON.stringify(userStore));
+     // This is key: store the current user's roll number to link profile
+    localStorage.setItem('currentUserRollno', data.rollno);
 
     toast({
       title: "Account Created!",

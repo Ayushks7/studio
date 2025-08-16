@@ -25,6 +25,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from '@/hooks/use-toast';
 import type { Player, Game } from '@/lib/types';
 import { format } from 'date-fns';
+import { useRouter } from 'next/navigation';
+
 
 const defaultUser: Player = {
     id: 'user',
@@ -40,22 +42,34 @@ const defaultUser: Player = {
 };
 
 export default function ProfilePage() {
-    const [user, setUser] = useState<Player>(defaultUser);
+    const [user, setUser] = useState<Player | null>(null);
     const [userGames, setUserGames] = useState<Game[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
+    const router = useRouter();
 
 
     useEffect(() => {
         const storedProfile = localStorage.getItem('userProfile');
         if (storedProfile) {
-            setUser(JSON.parse(storedProfile));
+            const profile = JSON.parse(storedProfile);
+            const rollno = localStorage.getItem('currentUserRollno');
+            if (profile.id === rollno) {
+                setUser(profile);
+            } else {
+                 // Mismatch, clear profile and redirect
+                 localStorage.removeItem('userProfile');
+                 router.push('/onboarding');
+            }
+        } else {
+             router.push('/onboarding');
         }
+
         const storedGames = localStorage.getItem('userGames');
         if (storedGames) {
             setUserGames(JSON.parse(storedGames));
         }
-    }, []);
+    }, [router]);
 
     const handleAvatarClick = () => {
         fileInputRef.current?.click();
@@ -63,7 +77,7 @@ export default function ProfilePage() {
 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (file) {
+        if (file && user) {
             if (file.size > 2 * 1024 * 1024) { // 2MB limit
                 toast({
                     variant: 'destructive',
@@ -88,20 +102,39 @@ export default function ProfilePage() {
 
     const getResultText = (game: Game) => {
         if (!user) return 'N/A';
-        const isWhite = game.whitePlayer.id === user.id;
-        const isBlack = game.blackPlayer.id === user.id;
+        
+        let playerIsWhite, playerIsBlack;
+        // The opponent might not have an id field, but the user always will
+        if (game.whitePlayer.id) {
+            playerIsWhite = game.whitePlayer.id === user.id;
+        }
+        if(game.blackPlayer.id) {
+            playerIsBlack = game.blackPlayer.id === user.id;
+        }
 
-        if (game.result === '1-0') return isWhite ? 'Win' : 'Loss';
-        if (game.result === '0-1') return isBlack ? 'Win' : 'Loss';
+        if (game.result === '1-0') return playerIsWhite ? 'Win' : 'Loss';
+        if (game.result === '0-1') return playerIsBlack ? 'Win' : 'Loss';
         if (game.result === '1/2-1/2') return 'Draw';
         return 'N/A';
     }
 
     const getOpponent = (game: Game) => {
         if (!user) return { name: 'Opponent', rating: 'N/A' };
-        const opponent = game.whitePlayer.id === user.id ? game.blackPlayer : game.whitePlayer;
+        
+        let opponent;
+         if (game.whitePlayer.id && game.whitePlayer.id === user.id) {
+            opponent = game.blackPlayer;
+        } else {
+            opponent = game.whitePlayer;
+        }
+
         const opponentRating = game.type === 'computer' ? opponent.ratingPvC : opponent.ratingPvP;
         return { name: opponent.name, rating: opponentRating };
+    }
+    
+    if (!user) {
+        // Can show a loading skeleton here
+        return null;
     }
 
   return (

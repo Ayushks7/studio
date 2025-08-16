@@ -52,9 +52,19 @@ export default function OnboardingPage() {
   const onSubmit = (data: OnboardingFormData) => {
     setIsSubmitting(true);
     try {
-      // Save user data to localStorage
+      const rollno = localStorage.getItem('currentUserRollno');
+      if (!rollno) {
+        toast({
+            title: 'Error',
+            description: 'Could not identify user. Please sign in again.',
+            variant: 'destructive',
+        });
+        router.push('/');
+        return;
+      }
+      
       const userProfile = {
-        id: 'user',
+        id: rollno,
         ...data,
         ratingPvP: 400,
         ratingPvC: 400,
