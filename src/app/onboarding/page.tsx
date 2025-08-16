@@ -26,6 +26,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useToast } from '@/hooks/use-toast';
 import { Icons } from '@/components/icons';
 import { useRouter } from 'next/navigation';
+import type { Player } from '@/lib/types';
 
 const onboardingSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -63,7 +64,7 @@ export default function OnboardingPage() {
         return;
       }
       
-      const userProfile = {
+      const userProfile: Player = {
         id: rollno,
         ...data,
         ratingPvP: 400,
@@ -71,9 +72,21 @@ export default function OnboardingPage() {
         wins: 0,
         losses: 0,
         draws: 0,
-        avatarUrl: 'https://placehold.co/100x100.png',
+        avatarUrl: `https://placehold.co/100x100.png`,
+        friends: [],
       }
       localStorage.setItem('userProfile', JSON.stringify(userProfile));
+
+      // This is a simplified way to manage all user profiles for searching
+      const allProfiles = JSON.parse(localStorage.getItem('allUserProfiles') || '[]');
+      const existingProfileIndex = allProfiles.findIndex((p: Player) => p.id === rollno);
+      if (existingProfileIndex > -1) {
+          allProfiles[existingProfileIndex] = userProfile;
+      } else {
+          allProfiles.push(userProfile);
+      }
+      localStorage.setItem('allUserProfiles', JSON.stringify(allProfiles));
+
 
       // Initialize empty game history
       localStorage.setItem('userGames', JSON.stringify([]));

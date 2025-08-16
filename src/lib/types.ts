@@ -10,6 +10,7 @@ export interface Player {
   draws: number;
   department: string;
   year: string; // Changed from class to year to match onboarding
+  friends?: Player[];
 }
 
 export interface Game {
