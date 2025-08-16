@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { Chessboard } from "@/components/chessboard";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -375,3 +375,5 @@ export default function PlayPage() {
     </div>
   );
 }
+
+    
